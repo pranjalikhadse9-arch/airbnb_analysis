@@ -29,7 +29,7 @@ COLORS = [
 ]
 
 BG = "#0B1120"
-CARD = "#141E30
+CARD = "#141E30"
 
 CHART_THEME = go.layout.Template(
     base="plotly_dark",
