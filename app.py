@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
+import plotly.io as pio
 
 # =========================================================
 # 1. PAGE CONFIGURATION
@@ -30,40 +31,16 @@ COLORS = [
 
 BG = "#0B1120"
 CARD = "#141E30"
+import copy
+import plotly.io as pio
 
-CHART_THEME = go.layout.Template(
-    base="plotly_dark",
-    layout=dict(
-        paper_bgcolor=BG,
-        plot_bgcolor=CARD,
-        font=dict(
-            color="#E5E7EB",
-            family="Arial",
-            size=13
-        ),
-        title=dict(
-            font=dict(
-                color="#C4B5FD",
-                size=20
-            )
-        ),
-        xaxis=dict(
-            gridcolor="#2D3A55",
-            linecolor="#475569",
-            zerolinecolor="#475569"
-        ),
-        yaxis=dict(
-            gridcolor="#2D3A55",
-            linecolor="#475569",
-            zerolinecolor="#475569"
-        ),
-        legend=dict(
-            font=dict(color="#E5E7EB"),
-            bgcolor="rgba(0,0,0,0)"
-        ),
-        margin=dict(t=65, b=45, l=50, r=30)
-    )
-)
+custom_template = copy.deepcopy(pio.templates["plotly_dark"])
+
+# ...your remaining theme code...
+
+CHART_THEME = "airbnb_dark"
+    
+            
 # =========================================================
 # 3. CUSTOM CSS DESIGN
 # =========================================================
