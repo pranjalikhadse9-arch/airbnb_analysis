@@ -14,30 +14,71 @@ st.set_page_config(
 # ---------------- CUSTOM DESIGN ----------------
 st.markdown("""
 <style>
+
 .stApp {
-    background: linear-gradient(135deg, #0B1120, #111C32, #16243C);
-    color: #F1F5F9;
+    background: linear-gradient(135deg, #0F0C29, #302B63, #24243E);
+    color: #F8FAFC;
 }
 
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #101827, #17243B);
-    border-right: 1px solid #293955;
+    background: linear-gradient(180deg, #17132F, #211C45, #16263E);
+    border-right: 1px solid #51458C;
+}
+
+.block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+}
+
+h1, h2, h3 {
+    color: #F5F3FF !important;
 }
 
 div[data-testid="stMetric"] {
-    background: linear-gradient(145deg, #1C2940, #141F33);
-    border: 1px solid #334866;
+    background: linear-gradient(135deg, #28234F, #34316A);
+    border: 1px solid #6257A5;
     padding: 18px;
     border-radius: 18px;
+    box-shadow: 0px 5px 20px rgba(0,0,0,0.25);
 }
 
 div[data-testid="stMetricLabel"] {
-    color: #A5B4FC !important;
+    color: #C4B5FD !important;
 }
 
 div[data-testid="stMetricValue"] {
     color: #FFFFFF !important;
 }
+
+div[data-testid="stPlotlyChart"] {
+    background: #211E42;
+    border: 1px solid #484276;
+    border-radius: 18px;
+    padding: 8px;
+}
+
+div[data-testid="stFileUploader"] {
+    background: #211E42;
+    border: 1px dashed #8B80D9;
+    border-radius: 15px;
+    padding: 12px;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: #211E42;
+    border-radius: 10px 10px 0px 0px;
+    padding: 10px 20px;
+}
+
+.stTabs [aria-selected="true"] {
+    color: #C4B5FD !important;
+    border-bottom: 2px solid #A78BFA !important;
+}
+
+hr {
+    border-color: #484276;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
