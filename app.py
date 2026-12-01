@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
+import plotly.io as pio
 
 # ---------------- PAGE SETTINGS ----------------
 st.set_page_config(
@@ -308,7 +309,17 @@ k5.metric("⭐ Total Reviews", f"{total_reviews:,.0f}")
 st.divider()
 
 # ---------------- CHART THEME ----------------
-chart_template = "plotly_dark"
+# 🌌 Purple Graph Theme
+custom_template = pio.templates["plotly_dark"]
+
+custom_template.layout.paper_bgcolor = "#211E42"
+custom_template.layout.plot_bgcolor = "#211E42"
+custom_template.layout.font.color = "#F8FAFC"
+custom_template.layout.title.font.color = "#C4B5FD"
+custom_template.layout.xaxis.gridcolor = "#484276"
+custom_template.layout.yaxis.gridcolor = "#484276"
+
+chart_template = custom_template
 
 # ================= TABS =================
 tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
