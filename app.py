@@ -515,7 +515,7 @@ with k4:
     st.markdown(f"""
     <div class="kpi">
         <div class="kpi-label">📅 Avg Availability</div>
-        <div class="kpi-value">{avg_availability:.0f if pd.notna(avg_availability) else 0}</div>
+        <div class="kpi-value">{f"{avg_availability:.0f}" if pd.notna(avg_availability) else "N/A"}</div>
         <div class="kpi-note">Days per year</div>
     </div>
     """, unsafe_allow_html=True)
