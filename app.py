@@ -259,7 +259,7 @@ def load_data(file):
     return df
 
 
-df = load_data(uploaded_file.getvalue())
+df = load_data(uploaded_file)
 
 # =========================================================
 # 7. SIDEBAR FILTERS
