@@ -18,20 +18,52 @@ st.set_page_config(
 # 2. COLOR PALETTE
 # =========================================================
 COLORS = [
-    "#8B5CF6",  # Purple
-    "#06B6D4",  # Cyan
-    "#F472B6",  # Pink
-    "#F59E0B",  # Amber
-    "#10B981",  # Emerald
-    "#6366F1",  # Indigo
-    "#FB7185",  # Coral
-    "#38BDF8"   # Sky
+    "#8B5CF6",
+    "#06B6D4",
+    "#F472B6",
+    "#F59E0B",
+    "#10B981",
+    "#6366F1",
+    "#FB7185",
+    "#38BDF8"
 ]
 
 BG = "#0B1120"
-CARD = "#141E30"
-CHART_THEME = "plotly_dark"
+CARD = "#141E30
 
+CHART_THEME = go.layout.Template(
+    base="plotly_dark",
+    layout=dict(
+        paper_bgcolor=BG,
+        plot_bgcolor=CARD,
+        font=dict(
+            color="#E5E7EB",
+            family="Arial",
+            size=13
+        ),
+        title=dict(
+            font=dict(
+                color="#C4B5FD",
+                size=20
+            )
+        ),
+        xaxis=dict(
+            gridcolor="#2D3A55",
+            linecolor="#475569",
+            zerolinecolor="#475569"
+        ),
+        yaxis=dict(
+            gridcolor="#2D3A55",
+            linecolor="#475569",
+            zerolinecolor="#475569"
+        ),
+        legend=dict(
+            font=dict(color="#E5E7EB"),
+            bgcolor="rgba(0,0,0,0)"
+        ),
+        margin=dict(t=65, b=45, l=50, r=30)
+    )
+)
 # =========================================================
 # 3. CUSTOM CSS DESIGN
 # =========================================================
@@ -57,13 +89,17 @@ st.markdown("""
 }
 
 /* Main headings */
-h1 {
+.stMarkdown h1 {
     color: #E9D5FF !important;
-    font-weight: 800 !important;
+    font-weight: 900 !important;
+    font-size: 42px !important;
+    text-shadow: 0px 0px 15px rgba(139, 92, 246, 0.35);
+    letter-spacing: 1px;
 }
 
-h2, h3 {
+.stMarkdown h2, .stMarkdown h3 {
     color: #C4B5FD !important;
+    font-weight: 800 !important;
 }
 
 /* Metric cards */
