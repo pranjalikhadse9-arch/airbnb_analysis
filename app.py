@@ -506,7 +506,7 @@ with k3:
     st.markdown(f"""
     <div class="kpi">
         <div class="kpi-label">⭐ Average Rating</div>
-        <div class="kpi-value">{avg_rating:.2f if pd.notna(avg_rating) else 0}</div>
+        <div class="kpi-value">{f"{avg_rating:.2f}" if pd.notna(avg_rating) else "N/A"}</div>
         <div class="kpi-note">Review rating</div>
     </div>
     """, unsafe_allow_html=True)
