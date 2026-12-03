@@ -460,13 +460,13 @@ with tab1:
                 textinfo="label+percent"
             )
 
-            fig.update_layout(template=THEME)
+            fig = apply_dark_theme(fig)
 
             st.plotly_chart(
-                fig,
-                use_container_width=True
+               fig,
+               use_container_width=True,
+               theme=None
             )
-
     with c2:
 
         if "neighbourhood_group" in filtered_df.columns:
@@ -1232,9 +1232,14 @@ with tab7:
                     title=f"{y_parameter} by {x_parameter}"
                 )
 
-            fig.update_layout(
-                template=THEME,
-                height=550
+           fig = apply_dark_theme(fig)
+
+           fig.update_layout(height=550)
+
+           st.plotly_chart(
+              fig,
+              use_container_width=True,
+              theme=None
             )
 
             st.plotly_chart(
