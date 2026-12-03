@@ -11,60 +11,134 @@ st.set_page_config(
     page_icon="🏡",
     layout="wide"
 )
+# =========================================================
+# 🌌 PREMIUM DARK DASHBOARD THEME
+# =========================================================
 
-# =====================================================
-# 2. CUSTOM CSS
-# =====================================================
 st.markdown("""
 <style>
+
+/* MAIN BACKGROUND */
 .stApp {
-    background: linear-gradient(135deg, #101827, #17243b);
-    color: #ffffff;
+    background: linear-gradient(135deg, #0B1120, #111827, #172554);
+    color: #F8FAFC;
 }
 
+/* MAIN CONTENT AREA */
+[data-testid="stMain"] {
+    background: transparent;
+}
+
+/* SIDEBAR BACKGROUND */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #111827, #1E1B4B, #172554);
+    border-right: 1px solid #374151;
+}
+
+/* SIDEBAR TEXT */
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] p {
+    color: #DDD6FE !important;
+    font-weight: 600;
+}
+
+/* HEADINGS */
 h1, h2, h3 {
-    color: #ffffff !important;
+    color: #C4B5FD !important;
+    font-weight: 700;
 }
 
+/* NORMAL TEXT */
+p, label {
+    color: #E2E8F0;
+}
+
+/* DROPDOWN BOXES */
+[data-baseweb="select"] > div {
+    background-color: #1E293B !important;
+    border: 1px solid #6366F1 !important;
+    border-radius: 10px !important;
+    color: white !important;
+}
+
+/* DROPDOWN TEXT */
+[data-baseweb="select"] span {
+    color: white !important;
+}
+
+/* SLIDER */
+[data-testid="stSlider"] {
+    color: #A78BFA;
+}
+
+/* KPI CARDS */
 div[data-testid="stMetric"] {
-    background: linear-gradient(135deg, #24364c, #303c59);
-    border: 1px solid #475569;
+    background: linear-gradient(135deg, #1E293B, #312E81);
     padding: 18px;
     border-radius: 15px;
+    border: 1px solid #6366F1;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
 }
 
-div[data-testid="stMetricLabel"] {
-    color: #c4b5fd;
+/* KPI LABELS */
+[data-testid="stMetricLabel"] {
+    color: #C4B5FD !important;
 }
 
-div[data-testid="stMetricValue"] {
-    color: #ffffff;
+/* KPI VALUES */
+[data-testid="stMetricValue"] {
+    color: #FFFFFF !important;
 }
 
-div[data-testid="stSelectbox"] label,
-div[data-testid="stMultiSelect"] label {
-    color: #c4b5fd;
-    font-weight: bold;
+/* TABS */
+button[data-baseweb="tab"] {
+    color: #C4B5FD !important;
+    font-weight: 600;
 }
 
-div[data-testid="stFileUploader"] {
-    background-color: #1e293b;
-    padding: 15px;
+/* FILE UPLOADER */
+[data-testid="stFileUploader"] {
+    background: #1E293B;
+    border: 1px dashed #818CF8;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+/* EXPANDER */
+[data-testid="stExpander"] {
+    background: #1E293B;
+    border: 1px solid #6366F1;
     border-radius: 12px;
 }
 
-.stTabs [data-baseweb="tab"] {
-    color: #c4b5fd;
-    font-weight: bold;
+/* DATAFRAME */
+[data-testid="stDataFrame"] {
+    border: 1px solid #6366F1;
+    border-radius: 10px;
 }
 
-.stTabs [aria-selected="true"] {
-    color: #38bdf8 !important;
+/* DIVIDER */
+hr {
+    border-color: #475569;
+}
+
+/* BUTTONS */
+.stButton > button {
+    background: linear-gradient(90deg, #6366F1, #9333EA);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(90deg, #7C3AED, #4F46E5);
+    color: white;
+    border: none;
 }
 
 </style>
 """, unsafe_allow_html=True)
-
 COLORS = px.colors.qualitative.Bold
 THEME = "plotly_dark"
 
