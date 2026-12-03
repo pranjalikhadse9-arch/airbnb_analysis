@@ -2,1950 +2,1300 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
-import plotly.graph_objects as go
 
-# ---------------------------------------------------------
-# PAGE CONFIG + THEME
-# ---------------------------------------------------------
+# =====================================================
+# 1. PAGE CONFIGURATION
+# =====================================================
 st.set_page_config(
     page_title="Airbnb Analytics Dashboard",
     page_icon="🏡",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
+# =========================================================
+# 🌌 PREMIUM DARK DASHBOARD THEME
+# =========================================================
 
-BG = "#0B1020"
-CARD = "#151D32"
-TEXT = "#F4F7FB"
-MUTED = "#AAB6CC"
-ACCENT = "#8B5CF6"
-
-PALETTE = [
-    "#8B5CF6", "#06B6D4", "#F59E0B", "#EC4899",
-    "#22C55E", "#F97316", "#60A5FA", "#E879F9"
-]
-
-st.markdown(f"""
+st.markdown("""
 <style>
-    .stApp {{ background: {BG}; color: {TEXT}; }}
-    [data-testid="stSidebar"] {{ background: #11182B; }}
 
-    [data-testid="stMetric"] {{
-        background: {CARD};
-        border: 1px solid #283653;
-        padding: 18px 20px;
-        border-radius: 16px;
-    }}
+/* MAIN BACKGROUND */
+.stApp {
+    background: linear-gradient(135deg, #0B1120, #111827, #172554);
+    color: #F8FAFC;
+}
 
-    [data-testid="stMetricLabel"] {{ color: {MUTED}; }}
-    [data-testid="stMetricValue"] {{ color: {TEXT}; }}
-    h1, h2, h3 {{ color: {TEXT}; }}
+/* MAIN CONTENT AREA */
+[data-testid="stMain"] {
+    background: transparent;
+}
 
-    div[data-testid="stFileUploader"] {{
-        background: {CARD};
-        padding: 16px;
-        border-radius: 14px;
-        border: 1px dashed #64748b;
-    }}
+/* SIDEBAR BACKGROUND */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #111827, #1E1B4B, #172554);
+    border-right: 1px solid #374151;
+}
 
-    .small-note {{
-        color: {MUTED};
-        font-size: 0.9rem;
-    }}
+/* SIDEBAR TEXT */
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] p {
+    color: #DDD6FE !important;
+    font-weight: 600;
+}
+
+/* HEADINGS */
+h1, h2, h3 {
+    color: #C4B5FD !important;
+    font-weight: 700;
+}
+
+/* NORMAL TEXT */
+p, label {
+    color: #E2E8F0;
+}
+
+/* DROPDOWN BOXES */
+[data-baseweb="select"] > div {
+    background-color: #1E293B !important;
+    border: 1px solid #6366F1 !important;
+    border-radius: 10px !important;
+    color: white !important;
+}
+
+/* DROPDOWN TEXT */
+[data-baseweb="select"] span {
+    color: white !important;
+}
+
+/* SLIDER */
+[data-testid="stSlider"] {
+    color: #A78BFA;
+}
+
+/* KPI CARDS */
+div[data-testid="stMetric"] {
+    background: linear-gradient(135deg, #1E293B, #312E81);
+    padding: 18px;
+    border-radius: 15px;
+    border: 1px solid #6366F1;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+}
+
+/* KPI LABELS */
+[data-testid="stMetricLabel"] {
+    color: #C4B5FD !important;
+}
+
+/* KPI VALUES */
+[data-testid="stMetricValue"] {
+    color: #FFFFFF !important;
+}
+
+/* TABS */
+button[data-baseweb="tab"] {
+    color: #C4B5FD !important;
+    font-weight: 600;
+}
+
+/* FILE UPLOADER */
+[data-testid="stFileUploader"] {
+    background: #1E293B;
+    border: 1px dashed #818CF8;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+/* EXPANDER */
+[data-testid="stExpander"] {
+    background: #1E293B;
+    border: 1px solid #6366F1;
+    border-radius: 12px;
+}
+
+/* DATAFRAME */
+[data-testid="stDataFrame"] {
+    border: 1px solid #6366F1;
+    border-radius: 10px;
+}
+
+/* DIVIDER */
+hr {
+    border-color: #475569;
+}
+
+/* BUTTONS */
+.stButton > button {
+    background: linear-gradient(90deg, #6366F1, #9333EA);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(90deg, #7C3AED, #4F46E5);
+    color: white;
+    border: none;
+}
+
 </style>
 """, unsafe_allow_html=True)
+COLORS = px.colors.qualitative.Bold
+THEME = "plotly_dark"
 
+# 🌙 CUSTOM DARK CHART BACKGROUND
 
-# ---------------------------------------------------------
-# HELPERS
-# ---------------------------------------------------------
-def standardize_columns(data):
+# 🌙 PREMIUM DARK CHART THEME
 
-    data = data.copy()
-    data.columns = [str(c).strip() for c in data.columns]
-
-    rename_map = {
-        "host id": "host_id",
-        "host name": "host_name",
-        "neighbourhood group": "neighbourhood_group",
-        "room type": "room_type",
-        "Construction year": "Construction_year",
-        "service fee": "service_fee",
-        "minimum nights": "minimum_nights",
-        "number of reviews": "number_of_reviews",
-        "last review": "last_review",
-        "reviews per month": "reviews_per_month",
-        "review rate number": "review_rate_number",
-        "calculated host listings count": "calculated_host_listings_count",
-        "availability 365": "availability_365",
-        "host identity verified": "host_identity_verified",
-        "country code": "country_code"
-    }
-
-    data = data.rename(columns=rename_map)
-
-    return data
-
-
-def clean_airbnb_data(raw):
-
-    data = standardize_columns(raw)
-
-    # Remove unnecessary columns
-    data = data.drop(
-        columns=[
-            c for c in [
-                "id", "lat", "long",
-                "country_code", "house_rules"
-            ] if c in data.columns
-        ],
-        errors="ignore"
+def apply_dark_theme(fig):
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#0B1120",
+        plot_bgcolor="#111827",
+        font=dict(
+            color="#F8FAFC",
+            size=13,
+            family="Arial"
+        ),
+        title_font=dict(
+            color="#C4B5FD",
+            size=20
+        ),
+        xaxis=dict(
+            showgrid=True,
+            gridcolor="#374151",
+            zerolinecolor="#6366F1"
+        ),
+        yaxis=dict(
+            showgrid=True,
+            gridcolor="#374151",
+            zerolinecolor="#6366F1"
+        ),
+        margin=dict(l=40, r=30, t=60, b=40)
     )
 
-    # Convert numeric columns
+    return fig
+# =====================================================
+# 🌙 FORCE DARK THEME ON ALL PLOTLY CHARTS
+# =====================================================
+
+original_plotly_chart = st.plotly_chart
+
+def dark_plotly_chart(fig, *args, **kwargs):
+
+    fig = apply_dark_theme(fig)
+
+    kwargs["theme"] = None
+
+    return original_plotly_chart(
+        fig,
+        *args,
+        **kwargs
+    )
+
+st.plotly_chart = dark_plotly_chart
+
+
+# =====================================================
+# 3. TITLE
+# =====================================================
+st.title("🏡 Airbnb Analytics Dashboard")
+st.markdown(
+    "### ✨ Explore Listings | Pricing | Availability | Hosts | Reviews"
+)
+
+st.markdown("---")
+
+# =====================================================
+# 4. FILE UPLOAD
+# =====================================================
+uploaded_file = st.file_uploader(
+    "📂 Upload Your Airbnb CSV Dataset",
+    type=["csv"]
+)
+
+if uploaded_file is None:
+    st.info("👆 Please upload your Airbnb CSV dataset to begin.")
+    st.stop()
+
+# =====================================================
+# 5. LOAD AND CLEAN DATA
+# =====================================================
+@st.cache_data(show_spinner="Loading Airbnb dataset...")
+def load_data(file_bytes):
+
+    df = pd.read_csv(
+        file_bytes,
+        low_memory=False
+    )
+
+    # Standardize column names
+    df.columns = (
+        df.columns.str.strip()
+        .str.lower()
+        .str.replace(" ", "_", regex=False)
+    )
+
+    # Remove unnecessary columns
+    df.drop(
+        columns=[
+            "id", "lat", "long",
+            "country_code", "house_rules"
+        ],
+        errors="ignore",
+        inplace=True
+    )
+
+    # Numeric columns
     numeric_cols = [
         "price",
         "service_fee",
-        "Construction_year",
         "minimum_nights",
         "number_of_reviews",
         "reviews_per_month",
         "review_rate_number",
         "calculated_host_listings_count",
-        "availability_365"
+        "availability_365",
+        "construction_year",
+        "host_id"
     ]
 
     for col in numeric_cols:
 
-        if col in data.columns:
+        if col in df.columns:
 
-            cleaned = (
-                data[col]
+            df[col] = (
+                df[col]
                 .astype(str)
                 .str.replace(r"[$,]", "", regex=True)
                 .str.strip()
-                .replace({
-                    "": np.nan,
-                    "nan": np.nan,
-                    "None": np.nan
-                })
             )
 
-            data[col] = pd.to_numeric(
-                cleaned,
+            df[col] = pd.to_numeric(
+                df[col],
                 errors="coerce"
             )
 
-    # Convert date column
-    if "last_review" in data.columns:
+    # Date conversion
+    if "last_review" in df.columns:
 
-        data["last_review"] = pd.to_datetime(
-            data["last_review"],
+        df["last_review"] = pd.to_datetime(
+            df["last_review"],
             errors="coerce"
         )
 
-        data["Year"] = data["last_review"].dt.year
-        data["Month"] = data["last_review"].dt.month
+    # Categorical cleaning
+    for col in df.select_dtypes(include="object").columns:
 
-    # Fill missing text values
-    text_cols = data.select_dtypes(
-        include=["object", "string"]
-    ).columns
-
-    for col in text_cols:
-
-        data[col] = (
-            data[col]
+        df[col] = (
+            df[col]
             .fillna("Unknown")
             .astype(str)
             .str.strip()
         )
 
-        data[col] = data[col].replace({
-            "": "Unknown",
-            "nan": "Unknown"
-        })
+    # Correct spelling
+    if "neighbourhood_group" in df.columns:
 
-    # Correct spelling variations
-    if "neighbourhood_group" in data.columns:
-
-        data["neighbourhood_group"] = (
-            data["neighbourhood_group"].replace({
+        df["neighbourhood_group"] = (
+            df["neighbourhood_group"].replace({
                 "brookln": "Brooklyn",
                 "manhatan": "Manhattan"
             })
         )
 
-    return data
+    return df
 
 
-def has_cols(data, cols):
-    return all(c in data.columns for c in cols)
+df = load_data(uploaded_file)
 
+# =========================================================
+# 🎛️ LEFT SIDEBAR FILTERS
+# =========================================================
 
-def chart_layout(fig, height=390):
+st.sidebar.markdown("## 🎛️ Dashboard Filters")
+st.sidebar.caption("Customize your Airbnb analysis")
 
-    fig.update_layout(
-        height=height,
-        paper_bgcolor=CARD,
-        plot_bgcolor=CARD,
-        font=dict(
-            color=TEXT,
-            family="Arial",
-            size=12
-        ),
-        title=dict(
-            font=dict(
-                size=17,
-                color="#E9D5FF"
-            ),
-            x=0.02
-        ),
-        margin=dict(
-            l=20,
-            r=20,
-            t=65,
-            b=35
-        ),
-        legend=dict(
-            bgcolor="rgba(0,0,0,0)",
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="right",
-            x=1
-        ),
-        hoverlabel=dict(
-            bgcolor="#202B45",
-            font_color=TEXT
+filtered_df = df.copy()
+
+# Neighbourhood
+if "neighbourhood_group" in df.columns:
+    options = ["All"] + sorted(df["neighbourhood_group"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("📍 Neighbourhood", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["neighbourhood_group"] == selected]
+
+# Room Type
+if "room_type" in df.columns:
+    options = ["All"] + sorted(df["room_type"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("🏠 Room Type", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["room_type"] == selected]
+
+# Host Verification
+if "host_identity_verified" in df.columns:
+    options = ["All"] + sorted(df["host_identity_verified"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("👤 Host Verification", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["host_identity_verified"] == selected]
+
+# Cancellation Policy
+if "cancellation_policy" in df.columns:
+    options = ["All"] + sorted(df["cancellation_policy"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("📋 Cancellation Policy", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["cancellation_policy"] == selected]
+
+# Instant Bookable
+if "instant_bookable" in df.columns:
+    options = ["All"] + sorted(df["instant_bookable"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("⚡ Instant Bookable", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["instant_bookable"] == selected]
+
+# Price Range
+if "price" in df.columns and df["price"].notna().any():
+    min_price = int(df["price"].min())
+    max_price = int(df["price"].max())
+
+    if min_price < max_price:
+        price_range = st.sidebar.slider(
+            "💰 Price Range",
+            min_price,
+            max_price,
+            (min_price, max_price)
         )
+        filtered_df = filtered_df[
+            filtered_df["price"].between(*price_range)
+        ]
+
+# Availability
+if "availability_365" in df.columns:
+    selected = st.sidebar.selectbox(
+        "📅 Availability",
+        ["All", "Available", "Not Available"]
     )
 
-    fig.update_xaxes(
-        showgrid=False,
-        zeroline=False,
-        tickfont=dict(color=MUTED),
-        title_font=dict(color=MUTED)
-    )
+    if selected == "Available":
+        filtered_df = filtered_df[filtered_df["availability_365"] > 0]
 
-    fig.update_yaxes(
-        showgrid=True,
-        gridcolor="#2B3853",
-        zeroline=False,
-        tickfont=dict(color=MUTED),
-        title_font=dict(color=MUTED)
-    )
+    elif selected == "Not Available":
+        filtered_df = filtered_df[filtered_df["availability_365"] == 0]
 
-    return fig
+# =====================================================
+# 7. KPI CARDS
+# =====================================================
+st.markdown("## 📊 Key Performance Indicators")
 
+total_listings = len(filtered_df)
 
-def show_chart(fig, key=None):
+avg_price = (
+    filtered_df["price"].mean()
+    if "price" in filtered_df.columns else 0
+)
 
-    st.plotly_chart(
-        chart_layout(fig),
-        use_container_width=True,
-        config={
-            "displaylogo": False,
-            "scrollZoom": True
-        },
-        key=key
-    )
+avg_availability = (
+    filtered_df["availability_365"].mean()
+    if "availability_365" in filtered_df.columns else 0
+)
 
+total_hosts = (
+    filtered_df["host_id"].nunique()
+    if "host_id" in filtered_df.columns else 0
+)
 
-def top_bar(data, category, value, title, top_n=10, color=None):
+total_reviews = (
+    filtered_df["number_of_reviews"].sum()
+    if "number_of_reviews" in filtered_df.columns else 0
+)
 
-    temp = (
-        data.groupby(category, dropna=False)[value]
-        .mean()
-        .nlargest(top_n)
-        .reset_index()
-    )
+k1, k2, k3, k4, k5 = st.columns(5)
 
-    fig = px.bar(
-        temp,
-        x=value,
-        y=category,
-        orientation="h",
-        color=color or category,
-        color_discrete_sequence=PALETTE,
-        text_auto=".2s",
-        title=title
-    )
+k1.metric("🏠 Total Listings", f"{total_listings:,}")
+k2.metric("💰 Average Price", f"${avg_price:,.0f}")
+k3.metric("📅 Availability", f"{avg_availability:.1f} Days")
+k4.metric("👤 Total Hosts", f"{total_hosts:,}")
+k5.metric("⭐ Total Reviews", f"{total_reviews:,.0f}")
 
-    fig.update_traces(
-        textposition="outside",
-        cliponaxis=False
-    )
+st.markdown("---")
 
-    fig.update_layout(
-        yaxis={"categoryorder": "total ascending"},
-        showlegend=False
-    )
+# =====================================================
+# 8. COLUMN INFORMATION
+# =====================================================
+numeric_columns = filtered_df.select_dtypes(
+    include=np.number
+).columns.tolist()
 
-    return fig
+categorical_columns = filtered_df.select_dtypes(
+    include=["object", "category"]
+).columns.tolist()
 
+# =====================================================
+# 9. DASHBOARD TABS
+# =====================================================
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+    "🏠 Overview",
+    "📍 Location",
+    "💰 Pricing",
+    "📅 Availability",
+    "👤 Hosts",
+    "⭐ Reviews",
+    "🔍 Outliers & Custom Analysis"
+])
 
-# ---------------------------------------------------------
-# NEW CUSTOM GRAPH BUILDER
-# Original graphs are not removed.
-# This function adds extra graphs below existing graphs.
-# ---------------------------------------------------------
-def render_custom_graph_builder(data, section_key):
+# =====================================================
+# TAB 1 - OVERVIEW
+# =====================================================
+with tab1:
+
+    st.subheader("🏠 Airbnb Overview")
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+
+        if "room_type" in filtered_df.columns:
+
+            room_data = (
+                filtered_df["room_type"]
+                .value_counts()
+                .reset_index()
+            )
+
+            room_data.columns = ["Room Type", "Listings"]
+
+            fig = px.pie(
+                room_data,
+                names="Room Type",
+                values="Listings",
+                hole=0.5,
+                title="Room Type Distribution",
+                color_discrete_sequence=COLORS
+            )
+
+            fig.update_traces(
+                textinfo="label+percent"
+            )
+
+            fig = apply_dark_theme(fig)
+
+            st.plotly_chart(
+               fig,
+               use_container_width=True,
+               theme=None
+            )
+    with c2:
+
+        if "neighbourhood_group" in filtered_df.columns:
+
+            loc_data = (
+                filtered_df["neighbourhood_group"]
+                .value_counts()
+                .reset_index()
+            )
+
+            loc_data.columns = ["Neighbourhood", "Listings"]
+
+            fig = px.bar(
+                loc_data,
+                x="Neighbourhood",
+                y="Listings",
+                color="Listings",
+                text="Listings",
+                title="Listings by Neighbourhood",
+                color_continuous_scale="Viridis"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    if "price" in filtered_df.columns:
+
+        fig = px.histogram(
+            filtered_df,
+            x="price",
+            nbins=40,
+            title="💰 Price Distribution",
+            color_discrete_sequence=["#00CC96"]
+        )
+
+        fig.update_layout(template=THEME)
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+# =====================================================
+# TAB 2 - LOCATION ANALYSIS
+# =====================================================
+with tab2:
+
+    st.subheader("📍 Location Analysis")
+
+    if categorical_columns:
+
+        loc_col = st.selectbox(
+            "Select Location Parameter",
+            categorical_columns,
+            index=(
+                categorical_columns.index("neighbourhood")
+                if "neighbourhood" in categorical_columns else 0
+            ),
+            key="loc_parameter"
+        )
+
+        top_n = st.selectbox(
+            "Select Top Locations",
+            [5, 10, 15, 20, 30],
+            key="loc_top"
+        )
+
+        loc_data = (
+            filtered_df[loc_col]
+            .value_counts()
+            .head(top_n)
+            .reset_index()
+        )
+
+        loc_data.columns = ["Location", "Listings"]
+
+        fig = px.bar(
+            loc_data,
+            x="Listings",
+            y="Location",
+            orientation="h",
+            color="Listings",
+            text="Listings",
+            title=f"Top {top_n} by {loc_col}",
+            color_continuous_scale="Turbo"
+        )
+
+        fig.update_layout(
+            template=THEME,
+            yaxis={"categoryorder": "total ascending"}
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    if all(c in filtered_df.columns for c in [
+        "neighbourhood_group", "room_type"
+    ]):
+
+        room_loc = (
+            filtered_df.groupby(
+                ["neighbourhood_group", "room_type"]
+            ).size().reset_index(name="Listings")
+        )
+
+        fig = px.bar(
+            room_loc,
+            x="neighbourhood_group",
+            y="Listings",
+            color="room_type",
+            barmode="group",
+            title="Room Types by Neighbourhood"
+        )
+
+        fig.update_layout(template=THEME)
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+# =====================================================
+# TAB 3 - PRICING ANALYSIS
+# =====================================================
+with tab3:
+
+    st.subheader("💰 Pricing Analysis")
+
+    if "price" in filtered_df.columns and categorical_columns:
+
+        price_group = st.selectbox(
+            "Select Parameter for Price Comparison",
+            categorical_columns,
+            key="price_group"
+        )
+
+        aggregation = st.selectbox(
+            "Select Price Calculation",
+            ["Average", "Median", "Minimum", "Maximum"],
+            key="price_agg"
+        )
+
+        top_n = st.selectbox(
+            "Select Top Categories",
+            [5, 10, 15, 20],
+            key="price_top"
+        )
+
+        if aggregation == "Average":
+            price_data = filtered_df.groupby(price_group)["price"].mean()
+
+        elif aggregation == "Median":
+            price_data = filtered_df.groupby(price_group)["price"].median()
+
+        elif aggregation == "Minimum":
+            price_data = filtered_df.groupby(price_group)["price"].min()
+
+        else:
+            price_data = filtered_df.groupby(price_group)["price"].max()
+
+        price_data = (
+            price_data.dropna()
+            .sort_values(ascending=False)
+            .head(top_n)
+            .reset_index()
+        )
+
+        price_data.columns = ["Category", "Price"]
+
+        fig = px.bar(
+            price_data,
+            x="Price",
+            y="Category",
+            orientation="h",
+            color="Price",
+            text_auto=".0f",
+            title=f"{aggregation} Price by {price_group}",
+            color_continuous_scale="Plasma"
+        )
+
+        fig.update_layout(
+            template=THEME,
+            yaxis={"categoryorder": "total ascending"}
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            fig = px.histogram(
+                filtered_df,
+                x="price",
+                nbins=40,
+                title="Price Distribution"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+        with c2:
+
+            if "room_type" in filtered_df.columns:
+
+                fig = px.box(
+                    filtered_df,
+                    x="room_type",
+                    y="price",
+                    color="room_type",
+                    title="Price by Room Type"
+                )
+
+                fig.update_layout(template=THEME)
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+    # Price comparison with numerical parameter
+    if "price" in numeric_columns:
+
+        other_numeric = [
+            c for c in numeric_columns if c != "price"
+        ]
+
+        if other_numeric:
+
+            compare_col = st.selectbox(
+                "Compare Price With",
+                other_numeric,
+                key="price_compare"
+            )
+
+            plot_df = filtered_df.dropna(
+                subset=["price", compare_col]
+            )
+
+            if len(plot_df) > 5000:
+                plot_df = plot_df.sample(5000, random_state=42)
+
+            fig = px.scatter(
+                plot_df,
+                x="price",
+                y=compare_col,
+                color="room_type" if "room_type" in plot_df.columns else None,
+                title=f"Price vs {compare_col}",
+                opacity=0.6
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+# =====================================================
+# TAB 4 - AVAILABILITY ANALYSIS
+# =====================================================
+with tab4:
+
+    st.subheader("📅 Availability Analysis")
+
+    if "availability_365" in filtered_df.columns:
+
+        if categorical_columns:
+
+            avail_group = st.selectbox(
+                "Select Parameter",
+                categorical_columns,
+                key="avail_group"
+            )
+
+            avail_data = (
+                filtered_df.groupby(avail_group)["availability_365"]
+                .mean()
+                .nlargest(10)
+                .reset_index()
+            )
+
+            fig = px.bar(
+                avail_data,
+                x=avail_group,
+                y="availability_365",
+                color="availability_365",
+                text_auto=".1f",
+                title=f"Average Availability by {avail_group}"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            fig = px.histogram(
+                filtered_df,
+                x="availability_365",
+                nbins=30,
+                title="Availability Distribution"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+        with c2:
+
+            if "room_type" in filtered_df.columns:
+
+                avail_room = (
+                    filtered_df.groupby("room_type")["availability_365"]
+                    .mean()
+                    .reset_index()
+                )
+
+                fig = px.bar(
+                    avail_room,
+                    x="room_type",
+                    y="availability_365",
+                    color="room_type",
+                    title="Availability by Room Type",
+                    text_auto=".1f"
+                )
+
+                fig.update_layout(template=THEME)
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+        # Monthly availability based on last review date
+        if "last_review" in filtered_df.columns:
+
+            date_df = filtered_df.dropna(
+                subset=["last_review"]
+            ).copy()
+
+            date_df["Month"] = date_df["last_review"].dt.month
+
+            month_data = (
+                date_df.groupby("Month")["availability_365"]
+                .mean()
+                .reset_index()
+            )
+
+            if not month_data.empty:
+
+                fig = px.line(
+                    month_data,
+                    x="Month",
+                    y="availability_365",
+                    markers=True,
+                    title="Availability by Last Review Month"
+                )
+
+                fig.update_layout(
+                    template=THEME,
+                    xaxis=dict(
+                        tickmode="array",
+                        tickvals=list(range(1, 13)),
+                        ticktext=[
+                            "Jan", "Feb", "Mar", "Apr",
+                            "May", "Jun", "Jul", "Aug",
+                            "Sep", "Oct", "Nov", "Dec"
+                        ]
+                    )
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+# =====================================================
+# TAB 5 - HOST ANALYSIS
+# =====================================================
+with tab5:
+
+    st.subheader("👤 Host Analysis")
+
+    if "host_name" in filtered_df.columns:
+
+        top_hosts = st.selectbox(
+            "Select Number of Hosts",
+            [5, 10, 15, 20],
+            key="host_top"
+        )
+
+        host_data = (
+            filtered_df["host_name"]
+            .value_counts()
+            .head(top_hosts)
+            .reset_index()
+        )
+
+        host_data.columns = ["Host", "Listings"]
+
+        fig = px.bar(
+            host_data,
+            x="Listings",
+            y="Host",
+            orientation="h",
+            color="Listings",
+            title=f"Top {top_hosts} Hosts by Listings"
+        )
+
+        fig.update_layout(
+            template=THEME,
+            yaxis={"categoryorder": "total ascending"}
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    if "host_identity_verified" in filtered_df.columns:
+
+        host_metrics = [
+            c for c in numeric_columns
+            if c in [
+                "price",
+                "number_of_reviews",
+                "review_rate_number",
+                "availability_365"
+            ]
+        ]
+
+        if host_metrics:
+
+            selected_metric = st.selectbox(
+                "Select Host Analysis Parameter",
+                host_metrics,
+                key="host_metric"
+            )
+
+            verify_data = (
+                filtered_df.groupby("host_identity_verified")[selected_metric]
+                .mean()
+                .reset_index()
+            )
+
+            fig = px.bar(
+                verify_data,
+                x="host_identity_verified",
+                y=selected_metric,
+                color="host_identity_verified",
+                title=f"{selected_metric} by Host Verification"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+# =====================================================
+# TAB 6 - REVIEWS ANALYSIS
+# =====================================================
+with tab6:
+
+    st.subheader("⭐ Reviews & Ratings Analysis")
+
+    review_metrics = [
+        c for c in [
+            "number_of_reviews",
+            "reviews_per_month",
+            "review_rate_number"
+        ]
+        if c in numeric_columns
+    ]
+
+    if review_metrics and categorical_columns:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            review_metric = st.selectbox(
+                "Select Review Parameter",
+                review_metrics,
+                key="review_metric"
+            )
+
+        with c2:
+
+            review_group = st.selectbox(
+                "Group Reviews By",
+                categorical_columns,
+                key="review_group"
+            )
+
+        review_top = st.selectbox(
+            "Select Top Categories",
+            [5, 10, 15, 20],
+            key="review_top"
+        )
+
+        review_data = (
+            filtered_df.groupby(review_group)[review_metric]
+            .mean()
+            .nlargest(review_top)
+            .reset_index()
+        )
+
+        fig = px.bar(
+            review_data,
+            x=review_metric,
+            y=review_group,
+            orientation="h",
+            color=review_metric,
+            text_auto=".2f",
+            title=f"{review_metric} by {review_group}"
+        )
+
+        fig.update_layout(
+            template=THEME,
+            yaxis={"categoryorder": "total ascending"}
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    # Price versus reviews
+    if all(c in filtered_df.columns for c in [
+        "price", "number_of_reviews"
+    ]):
+
+        scatter_df = filtered_df.dropna(
+            subset=["price", "number_of_reviews"]
+        )
+
+        if len(scatter_df) > 5000:
+            scatter_df = scatter_df.sample(
+                5000, random_state=42
+            )
+
+        fig = px.scatter(
+            scatter_df,
+            x="price",
+            y="number_of_reviews",
+            color="room_type" if "room_type" in scatter_df.columns else None,
+            title="Price vs Number of Reviews",
+            opacity=0.6
+        )
+
+        fig.update_layout(template=THEME)
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+# =====================================================
+# TAB 7 - OUTLIERS & CUSTOM ANALYSIS
+# =====================================================
+with tab7:
+
+    st.subheader("🔍 Outlier Detection")
+
+    if "price" in filtered_df.columns:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            fig = px.box(
+                filtered_df,
+                y="price",
+                points="outliers",
+                title="Price Outlier Detection"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+        with c2:
+
+            high_price = (
+                filtered_df.nlargest(10, "price")
+            )
+
+            fig = px.bar(
+                high_price,
+                x="price",
+                y="name" if "name" in high_price.columns else None,
+                orientation="h",
+                color="price",
+                title="Top 10 Highest Priced Listings"
+            )
+
+            fig.update_layout(template=THEME)
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
 
     st.markdown("---")
 
-    st.subheader("🎨 Create Your Own Graph")
+    st.subheader("🎨 Create Your Own Interactive Chart")
 
-    st.caption(
-        "Choose any available columns and create an additional graph. "
-        "Your original graphs above are unchanged."
-    )
-
-    if data.empty:
-        st.info("No data available for custom graph.")
-        return
-
-    all_columns = data.columns.tolist()
-
-    numeric_columns = data.select_dtypes(
-        include=np.number
-    ).columns.tolist()
-
-    if not all_columns:
-        st.info("No columns are available.")
-        return
-
-    with st.expander(
-        "✨ Open Custom Graph Builder",
-        expanded=False
-    ):
+    if numeric_columns:
 
         c1, c2, c3 = st.columns(3)
 
         with c1:
 
             chart_type = st.selectbox(
-                "Graph type",
+                "Select Chart Type",
                 [
                     "Bar Chart",
                     "Line Chart",
-                    "Area Chart",
                     "Scatter Plot",
-                    "Pie Chart",
                     "Histogram",
-                    "Box Plot",
-                    "Violin Plot",
-                    "Treemap",
-                    "Funnel Chart"
-                ],
-                key=f"{section_key}_chart_type"
+                    "Box Plot"
+                ]
             )
 
         with c2:
 
-            x_col = st.selectbox(
-                "X-axis / Category",
-                all_columns,
-                key=f"{section_key}_x"
+            x_parameter = st.selectbox(
+                "Select X-axis Parameter",
+                filtered_df.columns.tolist(),
+                key="custom_x"
             )
 
         with c3:
 
-            y_options = (
-                numeric_columns
-                if numeric_columns
-                else all_columns
-            )
-
-            y_col = st.selectbox(
-                "Y-axis / Values",
-                y_options,
-                key=f"{section_key}_y"
-            )
-
-        c4, c5, c6 = st.columns(3)
-
-        with c4:
-
-            aggregation = st.selectbox(
-                "Aggregation",
-                [
-                    "Average",
-                    "Sum",
-                    "Count",
-                    "Minimum",
-                    "Maximum",
-                    "Median"
-                ],
-                key=f"{section_key}_aggregation"
-            )
-
-        with c5:
-
-            color_options = (
-                ["None"] +
-                [c for c in all_columns if c != x_col]
-            )
-
-            color_col = st.selectbox(
-                "Color / Group (optional)",
-                color_options,
-                key=f"{section_key}_color"
-            )
-
-        with c6:
-
-            top_n = st.slider(
-                "Top categories",
-                5,
-                30,
-                10,
-                key=f"{section_key}_top_n"
-            )
-
-        # ---------------------------------------------
-        # HISTOGRAM
-        # ---------------------------------------------
-        if chart_type == "Histogram":
-
-            if not pd.api.types.is_numeric_dtype(data[x_col]):
-
-                st.warning(
-                    "For Histogram, please select a numeric column in X-axis."
-                )
-
-                return
-
-            plot_data = data[
-                [x_col] +
-                ([color_col] if color_col != "None" else [])
-            ].dropna(subset=[x_col])
-
-            fig = px.histogram(
-                plot_data,
-                x=x_col,
-                color=None if color_col == "None" else color_col,
-                nbins=35,
-                color_discrete_sequence=PALETTE,
-                title=f"Distribution of {x_col}"
-            )
-
-        # ---------------------------------------------
-        # SCATTER PLOT
-        # ---------------------------------------------
-        elif chart_type == "Scatter Plot":
-
-            if not numeric_columns:
-
-                st.warning(
-                    "Scatter Plot ke liye numeric columns required hain."
-                )
-
-                return
-
-            y_col = st.selectbox(
-                "Scatter Y-axis",
+            y_parameter = st.selectbox(
+                "Select Y-axis Parameter",
                 numeric_columns,
-                key=f"{section_key}_scatter_y"
+                key="custom_y"
             )
 
-            if not pd.api.types.is_numeric_dtype(data[x_col]):
+        color_options = ["None"] + filtered_df.columns.tolist()
 
-                st.warning(
-                    "Scatter Plot ke X-axis ke liye numeric column select karo."
-                )
+        color_parameter = st.selectbox(
+            "Select Color Parameter",
+            color_options,
+            key="custom_color"
+        )
 
-                return
+        color_col = (
+            None if color_parameter == "None"
+            else color_parameter
+        )
 
-            plot_data = data[
-                [x_col, y_col] +
-                ([color_col] if color_col != "None" else [])
-            ].dropna(subset=[x_col, y_col])
+        top_n = st.selectbox(
+            "Select Top Categories",
+            [5, 10, 15, 20, 30],
+            key="custom_top"
+        )
 
-            fig = px.scatter(
-                plot_data,
-                x=x_col,
-                y=y_col,
-                color=None if color_col == "None" else color_col,
-                opacity=0.65,
-                color_discrete_sequence=PALETTE,
-                title=f"{y_col} vs {x_col}"
-            )
+        chart_df = filtered_df.copy()
 
-        # ---------------------------------------------
-        # BOX PLOT AND VIOLIN PLOT
-        # ---------------------------------------------
-        elif chart_type in ["Box Plot", "Violin Plot"]:
-
-            if not numeric_columns:
-
-                st.warning(
-                    "Box/Violin Plot ke liye numeric column required hai."
-                )
-
-                return
-
-            y_col = st.selectbox(
-                "Numeric value",
-                numeric_columns,
-                key=f"{section_key}_distribution_y"
-            )
-
-            plot_data = data[
-                [x_col, y_col] +
-                ([color_col] if color_col != "None" else [])
-            ].dropna(subset=[y_col])
-
-            if chart_type == "Box Plot":
-
-                fig = px.box(
-                    plot_data,
-                    x=x_col,
-                    y=y_col,
-                    color=None if color_col == "None" else color_col,
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_col} by {x_col}"
-                )
-
-            else:
-
-                fig = px.violin(
-                    plot_data,
-                    x=x_col,
-                    y=y_col,
-                    color=None if color_col == "None" else color_col,
-                    box=True,
-                    points="outliers",
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_col} by {x_col}"
-                )
-
-        # ---------------------------------------------
-        # BAR, LINE, AREA, PIE, TREEMAP, FUNNEL
-        # ---------------------------------------------
-        else:
-
-            value_col = y_col
-
-            if aggregation == "Count":
-
-                group_cols = (
-                    [x_col] +
-                    ([color_col] if color_col != "None" else [])
-                )
-
-                grouped = (
-                    data.groupby(
-                        group_cols,
-                        dropna=False
-                    )
-                    .size()
-                    .reset_index(name="Chart_Value")
-                )
-
-                y_label = "Count"
-
-            else:
-
-                if not pd.api.types.is_numeric_dtype(data[value_col]):
-
-                    st.warning(
-                        "Selected Y-axis column must be numeric for this aggregation."
-                    )
-
-                    return
-
-                agg_map = {
-                    "Average": "mean",
-                    "Sum": "sum",
-                    "Minimum": "min",
-                    "Maximum": "max",
-                    "Median": "median"
-                }
-
-                group_cols = (
-                    [x_col] +
-                    ([color_col] if color_col != "None" else [])
-                )
-
-                grouped = (
-                    data.groupby(
-                        group_cols,
-                        dropna=False
-                    )[value_col]
-                    .agg(agg_map[aggregation])
-                    .reset_index(name="Chart_Value")
-                )
-
-                y_label = f"{aggregation} of {value_col}"
-
-            grouped = (
-                grouped.sort_values(
-                    "Chart_Value",
-                    ascending=False
-                )
-                .head(top_n)
-            )
-
-            color_arg = (
-                None if color_col == "None"
-                else color_col
-            )
+        try:
 
             if chart_type == "Bar Chart":
 
+                chart_df = (
+                    chart_df.groupby(x_parameter)[y_parameter]
+                    .mean()
+                    .nlargest(top_n)
+                    .reset_index()
+                )
+
                 fig = px.bar(
-                    grouped,
-                    x=x_col,
-                    y="Chart_Value",
-                    color=color_arg,
-                    barmode="group",
-                    text_auto=".2s",
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_label} by {x_col}"
+                    chart_df,
+                    x=x_parameter,
+                    y=y_parameter,
+                    color=y_parameter,
+                    text_auto=".2f",
+                    title=f"{y_parameter} by {x_parameter}"
                 )
 
             elif chart_type == "Line Chart":
 
+                chart_df = (
+                    chart_df.groupby(x_parameter)[y_parameter]
+                    .mean()
+                    .reset_index()
+                    .sort_values(x_parameter)
+                )
+
                 fig = px.line(
-                    grouped,
-                    x=x_col,
-                    y="Chart_Value",
-                    color=color_arg,
+                    chart_df,
+                    x=x_parameter,
+                    y=y_parameter,
                     markers=True,
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_label} by {x_col}"
+                    title=f"{y_parameter} Trend"
                 )
 
-            elif chart_type == "Area Chart":
+            elif chart_type == "Scatter Plot":
 
-                fig = px.area(
-                    grouped,
-                    x=x_col,
-                    y="Chart_Value",
-                    color=color_arg,
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_label} by {x_col}"
+                chart_df = chart_df.dropna(
+                    subset=[x_parameter, y_parameter]
                 )
 
-            elif chart_type == "Pie Chart":
+                if len(chart_df) > 10000:
+                    chart_df = chart_df.sample(
+                        10000, random_state=42
+                    )
 
-                pie_data = (
-                    grouped.groupby(
-                        x_col,
-                        as_index=False
-                    )["Chart_Value"]
-                    .sum()
+                fig = px.scatter(
+                    chart_df,
+                    x=x_parameter,
+                    y=y_parameter,
+                    color=color_col,
+                    opacity=0.6,
+                    title=f"{x_parameter} vs {y_parameter}"
                 )
 
-                fig = px.pie(
-                    pie_data,
-                    names=x_col,
-                    values="Chart_Value",
-                    hole=0.4,
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_label} by {x_col}"
-                )
+            elif chart_type == "Histogram":
 
-            elif chart_type == "Treemap":
-
-                fig = px.treemap(
-                    grouped,
-                    path=[x_col],
-                    values="Chart_Value",
-                    color="Chart_Value",
-                    color_continuous_scale="Purples",
-                    title=f"{y_label} by {x_col}"
+                fig = px.histogram(
+                    chart_df,
+                    x=x_parameter,
+                    color=color_col,
+                    nbins=40,
+                    title=f"Distribution of {x_parameter}"
                 )
 
             else:
 
-                fig = px.funnel(
-                    grouped,
-                    x="Chart_Value",
-                    y=x_col,
-                    color_discrete_sequence=PALETTE,
-                    title=f"{y_label} by {x_col}"
+                fig = px.box(
+                    chart_df,
+                    x=x_parameter,
+                    y=y_parameter,
+                    color=color_col,
+                    title=f"{y_parameter} by {x_parameter}"
                 )
 
-        # ---------------------------------------------
-        # CUSTOM GRAPH STYLING
-        # ---------------------------------------------
-        fig.update_layout(
-            paper_bgcolor=CARD,
-            plot_bgcolor=CARD,
-            font=dict(color=TEXT),
-            title=dict(
-                font=dict(
-                    color="#E9D5FF",
-                    size=18
-                )
-            ),
-            margin=dict(
-                l=20,
-                r=20,
-                t=65,
-                b=35
-            )
-        )
+           # 🌙 APPLY DARK THEME
 
-        fig.update_xaxes(
-            showgrid=False,
-            tickfont=dict(color=MUTED),
-            title_font=dict(color=MUTED)
-        )
+            fig = apply_dark_theme(fig)
 
-        fig.update_yaxes(
-            showgrid=True,
-            gridcolor="#2B3853",
-            tickfont=dict(color=MUTED),
-            title_font=dict(color=MUTED)
-        )
+            fig.update_layout(height=550)
 
-        st.plotly_chart(
-            fig,
-            use_container_width=True,
-            config={"displaylogo": False},
-            key=f"{section_key}_custom_chart"
-        )
-
-
-# ---------------------------------------------------------
-# HEADER + FILE UPLOAD
-# ---------------------------------------------------------
-st.title("🏡 Airbnb Data Analytics Dashboard")
-
-st.markdown(
-    "<p class='small-note'>Interactive insights into listings, pricing, "
-    "availability, hosts, customer preferences and reviews.</p>",
-    unsafe_allow_html=True
-)
-
-with st.container():
-
-    st.subheader("📂 Upload your Airbnb dataset")
-
-    uploaded_file = st.file_uploader(
-        "Choose your CSV file (the 35 MB dataset can stay on your computer)",
-        type=["csv"],
-        help="Upload the CSV whenever you open the Streamlit app. The dataset does not need to be committed to GitHub."
-    )
-
-if uploaded_file is None:
-
-    st.info(
-        "👆 Upload your Airbnb_Open_Data.csv file to display the dashboard."
-    )
-
-    st.markdown("""
-    **How this works**
-
-    1. Keep the large CSV file on your computer.
-    2. Upload it using the button above after opening the Streamlit app.
-    3. Only the Python app code needs to be deployed to GitHub.
-    """)
-
-    st.stop()
-
-
-@st.cache_data(show_spinner="Reading and cleaning your Airbnb data...")
-def load_data(file_bytes):
-
-    from io import BytesIO
-
-    raw = pd.read_csv(
-        BytesIO(file_bytes),
-        low_memory=False
-    )
-
-    return clean_airbnb_data(raw)
-
-
-try:
-
-    df = load_data(uploaded_file.getvalue())
-
-except Exception as e:
-
-    st.error(f"Could not read this CSV file: {e}")
-    st.stop()
-
-
-if df.empty:
-
-    st.error("The uploaded CSV has no rows.")
-    st.stop()
-
-
-st.success(
-    f"Dataset loaded successfully: {len(df):,} rows × {len(df.columns):,} columns"
-)
-
-
-# ---------------------------------------------------------
-# SIDEBAR FILTERS
-# ---------------------------------------------------------
-st.sidebar.title("🎛️ Dashboard Filters")
-
-filtered = df.copy()
-
-
-if "neighbourhood_group" in filtered.columns:
-
-    options = sorted(
-        filtered["neighbourhood_group"].dropna().unique().tolist()
-    )
-
-    selected = st.sidebar.multiselect(
-        "Neighbourhood group",
-        options,
-        default=options
-    )
-
-    if selected:
-        filtered = filtered[
-            filtered["neighbourhood_group"].isin(selected)
-        ]
-
-
-if "room_type" in filtered.columns:
-
-    options = sorted(
-        filtered["room_type"].dropna().unique().tolist()
-    )
-
-    selected = st.sidebar.multiselect(
-        "Room type",
-        options,
-        default=options
-    )
-
-    if selected:
-        filtered = filtered[
-            filtered["room_type"].isin(selected)
-        ]
-
-
-if "neighbourhood" in filtered.columns:
-
-    options = sorted(
-        filtered["neighbourhood"].dropna().unique().tolist()
-    )
-
-    selected = st.sidebar.multiselect(
-        "Neighbourhood",
-        options,
-        default=options[:min(20, len(options))]
-    )
-
-    if selected:
-        filtered = filtered[
-            filtered["neighbourhood"].isin(selected)
-        ]
-
-
-if "price" in filtered.columns and filtered["price"].notna().any():
-
-    pmin = float(filtered["price"].min())
-    pmax = float(filtered["price"].max())
-
-    if pmin < pmax:
-
-        price_range = st.sidebar.slider(
-            "Price range",
-            min_value=pmin,
-            max_value=pmax,
-            value=(pmin, pmax),
-            step=max(1.0, (pmax-pmin)/200)
-        )
-
-        filtered = filtered[
-            filtered["price"].between(*price_range)
-        ]
-
-
-st.sidebar.caption(
-    f"Showing {len(filtered):,} of {len(df):,} listings"
-)
-
-
-if filtered.empty:
-
-    st.warning(
-        "No rows match the selected filters. Change the filters in the sidebar."
-    )
-
-    st.stop()
-
-
-# ---------------------------------------------------------
-# KPI CARDS
-# ---------------------------------------------------------
-def metric_sum(col):
-
-    return (
-        filtered[col].sum()
-        if col in filtered.columns
-        else 0
-    )
-
-
-def metric_mean(col):
-
-    return (
-        filtered[col].mean()
-        if col in filtered.columns
-        else np.nan
-    )
-
-
-k1, k2, k3, k4, k5 = st.columns(5)
-
-k1.metric(
-    "🏠 Total Listings",
-    f"{len(filtered):,}"
-)
-
-k2.metric(
-    "💰 Average Price",
-    f"${metric_mean('price'):,.0f}"
-    if pd.notna(metric_mean("price"))
-    else "N/A"
-)
-
-k3.metric(
-    "📅 Avg Availability",
-    f"{metric_mean('availability_365'):.1f} days"
-    if pd.notna(metric_mean("availability_365"))
-    else "N/A"
-)
-
-k4.metric(
-    "👤 Total Hosts",
-    f"{filtered['host_id'].nunique():,}"
-    if "host_id" in filtered.columns
-    else (
-        f"{filtered['host_name'].nunique():,}"
-        if "host_name" in filtered.columns
-        else "N/A"
-    )
-)
-
-k5.metric(
-    "⭐ Total Reviews",
-    f"{metric_sum('number_of_reviews'):,.0f}"
-    if "number_of_reviews" in filtered.columns
-    else "N/A"
-)
-
-
-st.divider()
-
-
-# ---------------------------------------------------------
-# TABS
-# ---------------------------------------------------------
-tabs = st.tabs([
-    "📊 Overview",
-    "📍 Location",
-    "💸 Pricing",
-    "📅 Availability",
-    "👤 Hosts",
-    "❤️ Customer Preferences",
-    "⭐ Reviews",
-    "🚨 Outliers",
-    "🧾 Data"
-])
-
-
-# ---------------------------------------------------------
-# OVERVIEW
-# ---------------------------------------------------------
-with tabs[0]:
-
-    st.subheader("✨ Airbnb at a glance")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if "room_type" in filtered.columns:
-
-            counts = (
-                filtered["room_type"]
-                .value_counts()
-                .reset_index()
-            )
-
-            counts.columns = [
-                "room_type",
-                "listings"
-            ]
-
-            fig = px.pie(
-                counts,
-                names="room_type",
-                values="listings",
-                hole=0.55,
-                color_discrete_sequence=PALETTE,
-                title="Room Type Distribution"
-            )
-
-            fig.update_traces(
-                textposition="inside",
-                textinfo="percent+label"
-            )
-
-            show_chart(
+            st.plotly_chart(
                 fig,
-                "overview_room"
-            )
-
-        elif "neighbourhood_group" in filtered.columns:
-
-            counts = (
-                filtered["neighbourhood_group"]
-                .value_counts()
-                .reset_index()
-            )
-
-            counts.columns = [
-                "area",
-                "listings"
-            ]
-
-            show_chart(
-                px.bar(
-                    counts,
-                    x="area",
-                    y="listings",
-                    title="Listings by Area",
-                    color="area",
-                    color_discrete_sequence=PALETTE
-                ),
-                "overview_area"
-            )
-
-    with c2:
-
-        if has_cols(
-            filtered,
-            ["neighbourhood_group", "price"]
-        ):
-
-            show_chart(
-                px.bar(
-                    filtered.groupby(
-                        "neighbourhood_group",
-                        as_index=False
-                    )["price"].mean(),
-                    x="neighbourhood_group",
-                    y="price",
-                    color="neighbourhood_group",
-                    color_discrete_sequence=PALETTE,
-                    title="Average Price by Area",
-                    text_auto=".2s"
-                ),
-                "overview_price"
-            )
-
-        elif "price" in filtered.columns:
-
-            show_chart(
-                px.histogram(
-                    filtered,
-                    x="price",
-                    nbins=30,
-                    title="Price Distribution",
-                    color_discrete_sequence=[ACCENT]
-                ),
-                "overview_price_hist"
-            )
-
-    if has_cols(
-        filtered,
-        ["neighbourhood", "price"]
-    ):
-
-        show_chart(
-            top_bar(
-                filtered,
-                "neighbourhood",
-                "price",
-                "Top 10 Neighbourhoods by Average Price"
-            ),
-            "overview_top_neigh"
-        )
-
-    st.caption(
-        "All charts respond to the sidebar filters."
-    )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "overview"
-    )
-
-
-# ---------------------------------------------------------
-# LOCATION
-# ---------------------------------------------------------
-with tabs[1]:
-
-    st.subheader("📍 Location & Listings Analysis")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if "neighbourhood_group" in filtered.columns:
-
-            counts = (
-                filtered["neighbourhood_group"]
-                .value_counts()
-                .rename_axis("Area")
-                .reset_index(name="Listings")
-            )
-
-            show_chart(
-                px.bar(
-                    counts,
-                    x="Area",
-                    y="Listings",
-                    color="Area",
-                    color_discrete_sequence=PALETTE,
-                    text="Listings",
-                    title="Listings Across Neighbourhood Groups"
-                ),
-                "loc_groups"
-            )
-
-    with c2:
-
-        if "neighbourhood" in filtered.columns:
-
-            counts = (
-                filtered["neighbourhood"]
-                .value_counts()
-                .head(10)
-                .reset_index()
-            )
-
-            counts.columns = [
-                "Neighbourhood",
-                "Listings"
-            ]
-
-            show_chart(
-                px.bar(
-                    counts,
-                    x="Listings",
-                    y="Neighbourhood",
-                    orientation="h",
-                    color="Listings",
-                    color_continuous_scale="Purples",
-                    title="Top 10 Neighbourhoods by Listings",
-                    text="Listings"
-                ),
-                "loc_top"
-            )
-
-    if has_cols(
-        filtered,
-        ["neighbourhood_group", "room_type"]
-    ):
-
-        cross = (
-            filtered.groupby(
-                ["neighbourhood_group", "room_type"]
-            )
-            .size()
-            .reset_index(name="Listings")
-        )
-
-        show_chart(
-            px.bar(
-                cross,
-                x="neighbourhood_group",
-                y="Listings",
-                color="room_type",
-                barmode="group",
-                color_discrete_sequence=PALETTE,
-                title="Room Types by Neighbourhood Group"
-            ),
-            "loc_room"
-        )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "location"
-    )
-
-
-# ---------------------------------------------------------
-# PRICING
-# ---------------------------------------------------------
-with tabs[2]:
-
-    st.subheader("💸 Pricing Analysis")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if has_cols(
-            filtered,
-            ["neighbourhood_group", "price"]
-        ):
-
-            avg = (
-                filtered.groupby(
-                    "neighbourhood_group",
-                    as_index=False
-                )["price"]
-                .mean()
-                .sort_values(
-                    "price",
-                    ascending=False
-                )
-            )
-
-            show_chart(
-                px.bar(
-                    avg,
-                    x="neighbourhood_group",
-                    y="price",
-                    color="price",
-                    color_continuous_scale="Sunset",
-                    text_auto=".2s",
-                    title="Average Price by Neighbourhood Group"
-                ),
-                "price_area"
-            )
-
-    with c2:
-
-        if has_cols(
-            filtered,
-            ["room_type", "price"]
-        ):
-
-            avg = (
-                filtered.groupby(
-                    "room_type",
-                    as_index=False
-                )["price"]
-                .mean()
-                .sort_values(
-                    "price",
-                    ascending=False
-                )
-            )
-
-            show_chart(
-                px.bar(
-                    avg,
-                    x="room_type",
-                    y="price",
-                    color="room_type",
-                    color_discrete_sequence=PALETTE,
-                    text_auto=".2s",
-                    title="Average Price by Room Type"
-                ),
-                "price_room"
-            )
-
-    if "price" in filtered.columns:
-
-        show_chart(
-            px.histogram(
-                filtered.dropna(subset=["price"]),
-                x="price",
-                nbins=40,
-                marginal="box",
-                color_discrete_sequence=[ACCENT],
-                title="Price Distribution (with box plot)"
-            ),
-            "price_hist"
-        )
-
-    corr_cols = [
-        c for c in [
-            "price",
-            "service_fee",
-            "minimum_nights",
-            "number_of_reviews",
-            "reviews_per_month",
-            "review_rate_number",
-            "calculated_host_listings_count",
-            "availability_365"
-        ]
-        if c in filtered.columns
-    ]
-
-    if len(corr_cols) >= 2:
-
-        corr = filtered[corr_cols].corr(
-            numeric_only=True
-        )
-
-        fig = px.imshow(
-            corr,
-            text_auto=".2f",
-            aspect="auto",
-            color_continuous_scale="RdBu_r",
-            zmin=-1,
-            zmax=1,
-            title="Correlation Between Numeric Features"
-        )
-
-        show_chart(
-            fig,
-            "price_corr"
-        )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "pricing"
-    )
-
-
-# ---------------------------------------------------------
-# AVAILABILITY
-# ---------------------------------------------------------
-with tabs[3]:
-
-    st.subheader("📅 Availability Trends")
-
-    if "availability_365" in filtered.columns:
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            show_chart(
-                px.histogram(
-                    filtered,
-                    x="availability_365",
-                    nbins=30,
-                    color_discrete_sequence=["#06B6D4"],
-                    title="Availability Days Distribution"
-                ),
-                "avail_hist"
-            )
-
-        with c2:
-
-            if "room_type" in filtered.columns:
-
-                avg = (
-                    filtered.groupby(
-                        "room_type",
-                        as_index=False
-                    )["availability_365"]
-                    .mean()
-                )
-
-                show_chart(
-                    px.bar(
-                        avg,
-                        x="room_type",
-                        y="availability_365",
-                        color="room_type",
-                        color_discrete_sequence=PALETTE,
-                        text_auto=".2f",
-                        title="Average Availability by Room Type"
-                    ),
-                    "avail_room"
-                )
-
-    if (
-        "Month" in filtered.columns
-        and "availability_365" in filtered.columns
-    ):
-
-        monthly = (
-            filtered.dropna(subset=["Month"])
-            .groupby(
-                "Month",
-                as_index=False
-            )["availability_365"]
-            .mean()
-        )
-
-        monthly["Month"] = monthly["Month"].astype(int)
-
-        show_chart(
-            px.line(
-                monthly,
-                x="Month",
-                y="availability_365",
-                markers=True,
-                title="Monthly Availability Trend",
-                color_discrete_sequence=["#E879F9"]
-            ),
-            "avail_month"
-        )
-
-    elif (
-        "Year" in filtered.columns
-        and "availability_365" in filtered.columns
-    ):
-
-        yearly = (
-            filtered.dropna(subset=["Year"])
-            .groupby(
-                "Year",
-                as_index=False
-            )["availability_365"]
-            .mean()
-        )
-
-        show_chart(
-            px.line(
-                yearly,
-                x="Year",
-                y="availability_365",
-                markers=True,
-                title="Average Availability by Last Review Year",
-                color_discrete_sequence=["#E879F9"]
-            ),
-            "avail_year"
-        )
-
-    else:
-
-        st.info(
-            "A valid 'last review' date column is needed for monthly/yearly trends."
-        )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "availability"
-    )
-
-
-# ---------------------------------------------------------
-# HOSTS
-# ---------------------------------------------------------
-with tabs[4]:
-
-    st.subheader("👤 Host Analysis")
-
-    host_col = (
-        "host_name"
-        if "host_name" in filtered.columns
-        else None
-    )
-
-    if host_col:
-
-        counts = (
-            filtered[host_col]
-            .value_counts()
-            .head(10)
-            .rename_axis("Host")
-            .reset_index(name="Listings")
-        )
-
-        show_chart(
-            px.bar(
-                counts,
-                x="Listings",
-                y="Host",
-                orientation="h",
-                color="Listings",
-                color_continuous_scale="Teal",
-                title="Top 10 Hosts by Listings",
-                text="Listings"
-            ),
-            "host_top"
-        )
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if has_cols(
-            filtered,
-            ["host_identity_verified", "review_rate_number"]
-        ):
-
-            rating = (
-                filtered.groupby(
-                    "host_identity_verified",
-                    as_index=False
-                )["review_rate_number"]
-                .mean()
-            )
-
-            show_chart(
-                px.bar(
-                    rating,
-                    x="host_identity_verified",
-                    y="review_rate_number",
-                    color="host_identity_verified",
-                    color_discrete_sequence=PALETTE,
-                    title="Average Rating by Verification Status"
-                ),
-                "host_verified_rating"
-            )
-
-    with c2:
-
-        if has_cols(
-            filtered,
-            ["host_name", "number_of_reviews"]
-        ):
-
-            reviews = (
-                filtered.groupby(
-                    "host_name",
-                    as_index=False
-                )["number_of_reviews"]
-                .mean()
-                .nlargest(
-                    10,
-                    "number_of_reviews"
-                )
-            )
-
-            show_chart(
-                px.bar(
-                    reviews,
-                    x="number_of_reviews",
-                    y="host_name",
-                    orientation="h",
-                    color="number_of_reviews",
-                    color_continuous_scale="Purples",
-                    title="Top Hosts by Average Reviews"
-                ),
-                "host_reviews"
-            )
-
-    if has_cols(
-        filtered,
-        ["room_type", "number_of_reviews"]
-    ):
-
-        avg = (
-            filtered.groupby(
-                "room_type",
-                as_index=False
-            )["number_of_reviews"]
-            .mean()
-        )
-
-        show_chart(
-            px.bar(
-                avg,
-                x="room_type",
-                y="number_of_reviews",
-                color="room_type",
-                color_discrete_sequence=PALETTE,
-                title="Average Reviews by Room Type"
-            ),
-            "host_room_reviews"
-        )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "hosts"
-    )
-
-
-# ---------------------------------------------------------
-# CUSTOMER PREFERENCES
-# ---------------------------------------------------------
-with tabs[5]:
-
-    st.subheader("❤️ Customer Preferences")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if "room_type" in filtered.columns:
-
-            counts = (
-                filtered["room_type"]
-                .value_counts()
-                .reset_index()
-            )
-
-            counts.columns = [
-                "Room Type",
-                "Listings"
-            ]
-
-            show_chart(
-                px.pie(
-                    counts,
-                    names="Room Type",
-                    values="Listings",
-                    hole=0.5,
-                    color_discrete_sequence=PALETTE,
-                    title="Most Popular Room Types"
-                ),
-                "pref_room"
-            )
-
-    with c2:
-
-        if has_cols(
-            filtered,
-            ["neighbourhood", "number_of_reviews"]
-        ):
-
-            rev = (
-                filtered.groupby(
-                    "neighbourhood",
-                    as_index=False
-                )["number_of_reviews"]
-                .sum()
-                .nlargest(
-                    10,
-                    "number_of_reviews"
-                )
-            )
-
-            show_chart(
-                px.bar(
-                    rev,
-                    x="number_of_reviews",
-                    y="neighbourhood",
-                    orientation="h",
-                    color="number_of_reviews",
-                    color_continuous_scale="Sunset",
-                    title="Top Neighbourhoods by Total Reviews"
-                ),
-                "pref_reviews"
-            )
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if has_cols(
-            filtered,
-            ["minimum_nights", "number_of_reviews"]
-        ):
-
-            temp = filtered[
-                ["minimum_nights", "number_of_reviews"]
-            ].dropna()
-
-            temp = temp[
-                temp["minimum_nights"].between(1, 365)
-            ]
-
-            show_chart(
-                px.scatter(
-                    temp,
-                    x="minimum_nights",
-                    y="number_of_reviews",
-                    opacity=0.35,
-                    color="number_of_reviews",
-                    color_continuous_scale="Viridis",
-                    title="Minimum Nights vs Number of Reviews"
-                ),
-                "pref_min"
-            )
-
-    with c2:
-
-        if has_cols(
-            filtered,
-            ["availability_365", "number_of_reviews"]
-        ):
-
-            show_chart(
-                px.scatter(
-                    filtered,
-                    x="availability_365",
-                    y="number_of_reviews",
-                    opacity=0.35,
-                    color="number_of_reviews",
-                    color_continuous_scale="Plasma",
-                    title="Availability vs Number of Reviews"
-                ),
-                "pref_avail"
-            )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "preferences"
-    )
-
-
-# ---------------------------------------------------------
-# REVIEWS
-# ---------------------------------------------------------
-with tabs[6]:
-
-    st.subheader("⭐ Reviews & Rating Analysis")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        if has_cols(
-            filtered,
-            ["neighbourhood", "number_of_reviews"]
-        ):
-
-            avg = (
-                filtered.groupby(
-                    "neighbourhood",
-                    as_index=False
-                )["number_of_reviews"]
-                .mean()
-                .nlargest(
-                    10,
-                    "number_of_reviews"
-                )
-            )
-
-            show_chart(
-                px.bar(
-                    avg,
-                    x="number_of_reviews",
-                    y="neighbourhood",
-                    orientation="h",
-                    color="number_of_reviews",
-                    color_continuous_scale="Blues",
-                    title="Top Neighbourhoods by Average Reviews"
-                ),
-                "review_neigh"
-            )
-
-    with c2:
-
-        if has_cols(
-            filtered,
-            ["neighbourhood", "review_rate_number"]
-        ):
-
-            avg = (
-                filtered.groupby(
-                    "neighbourhood",
-                    as_index=False
-                )["review_rate_number"]
-                .mean()
-                .nlargest(
-                    10,
-                    "review_rate_number"
-                )
-            )
-
-            show_chart(
-                px.bar(
-                    avg,
-                    x="review_rate_number",
-                    y="neighbourhood",
-                    orientation="h",
-                    color="review_rate_number",
-                    color_continuous_scale="Purples",
-                    title="Top Neighbourhoods by Average Rating"
-                ),
-                "rating_neigh"
-            )
-
-    if has_cols(
-        filtered,
-        ["price", "number_of_reviews"]
-    ):
-
-        show_chart(
-            px.scatter(
-                filtered,
-                x="price",
-                y="number_of_reviews",
-                opacity=0.35,
-                color=(
-                    "review_rate_number"
-                    if "review_rate_number" in filtered.columns
-                    else None
-                ),
-                color_continuous_scale="Turbo",
-                title="Price vs Number of Reviews"
-            ),
-            "review_price"
-        )
-
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "reviews"
-    )
-
-
-# ---------------------------------------------------------
-# OUTLIERS
-# ---------------------------------------------------------
-with tabs[7]:
-
-    st.subheader("🚨 Anomaly Detection & Outliers")
-
-    if "price" in filtered.columns:
-
-        price_data = filtered.dropna(
-            subset=["price"]
-        )
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            show_chart(
-                px.box(
-                    price_data,
-                    y="price",
-                    points="outliers",
-                    color_discrete_sequence=["#F59E0B"],
-                    title="Price Outlier Detection"
-                ),
-                "out_price"
-            )
-
-        with c2:
-
-            show_chart(
-                px.histogram(
-                    price_data,
-                    x="price",
-                    nbins=50,
-                    color_discrete_sequence=["#EC4899"],
-                    title="Price Frequency"
-                ),
-                "out_price_hist"
-            )
-
-        if not price_data.empty:
-
-            q1, q3 = price_data["price"].quantile(
-                [0.25, 0.75]
-            )
-
-            iqr = q3 - q1
-
-            low = q1 - 1.5 * iqr
-            high = q3 + 1.5 * iqr
-
-            outliers = price_data[
-                (price_data["price"] < low)
-                |
-                (price_data["price"] > high)
-            ]
-
-            st.metric(
-                "Potential price outliers (IQR method)",
-                f"{len(outliers):,}"
-            )
-
-            st.dataframe(
-                outliers.head(100),
                 use_container_width=True
             )
 
-    if has_cols(
-        filtered,
-        ["neighbourhood", "price", "availability_365"]
-    ):
+        except Exception as e:
 
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            show_chart(
-                top_bar(
-                    filtered,
-                    "neighbourhood",
-                    "price",
-                    "Top Neighbourhoods by Average Price"
-                ),
-                "out_neigh_price"
+            st.warning(
+                "Please select suitable parameters for this chart."
             )
 
-        with c2:
+            st.caption(str(e))
 
-            show_chart(
-                top_bar(
-                    filtered,
-                    "neighbourhood",
-                    "availability_365",
-                    "Top Neighbourhoods by Average Availability"
-                ),
-                "out_neigh_avail"
-            )
+# =====================================================
+# 10. DATA PREVIEW
+# =====================================================
+st.markdown("---")
 
-    # NEW GRAPH OPTION
-    render_custom_graph_builder(
-        filtered,
-        "outliers"
-    )
-
-
-# ---------------------------------------------------------
-# DATA
-# ---------------------------------------------------------
-with tabs[8]:
-
-    st.subheader("🧾 Dataset Preview & Data Quality")
-
-    st.write(
-        "**Rows and columns:**",
-        f"{len(filtered):,} × {len(filtered.columns):,}"
-    )
+with st.expander("📋 View Filtered Airbnb Dataset"):
 
     st.dataframe(
-        filtered.head(500),
+        filtered_df,
         use_container_width=True,
-        height=420
+        height=400
     )
-
-    quality = pd.DataFrame({
-        "Column": filtered.columns,
-        "Data Type": filtered.dtypes.astype(str).values,
-        "Missing Values": filtered.isna().sum().values,
-        "Missing (%)": (
-            filtered.isna().mean().values * 100
-        ).round(2)
-    })
-
-    st.markdown("#### Data quality summary")
-
-    st.dataframe(
-        quality,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    csv = filtered.to_csv(
-        index=False
-    ).encode("utf-8")
 
     st.download_button(
-        "⬇️ Download filtered data as CSV",
-        csv,
-        "airbnb_filtered_data.csv",
-        "text/csv"
+        "⬇️ Download Filtered Dataset",
+        data=filtered_df.to_csv(index=False).encode("utf-8"),
+        file_name="airbnb_filtered_data.csv",
+        mime="text/csv"
     )
 
-
-# ---------------------------------------------------------
-# FOOTER
-# ---------------------------------------------------------
 st.markdown("---")
 
 st.markdown(
-    "<p class='small-note'>Built with Python, Streamlit, Pandas and Plotly • "
-    "Upload your CSV locally when the app opens; the dataset file is not required in GitHub.</p>",
+    "<center>🏡 Airbnb Analytics Dashboard | "
+    "Built with Python, Streamlit & Plotly ✨</center>",
     unsafe_allow_html=True
 )
