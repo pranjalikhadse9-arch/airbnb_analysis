@@ -142,6 +142,20 @@ hr {
 COLORS = px.colors.qualitative.Bold
 THEME = "plotly_dark"
 
+# 🌙 CUSTOM DARK CHART BACKGROUND
+
+def apply_dark_theme(fig):
+    fig.update_layout(
+        template=THEME,
+        paper_bgcolor="#0e1117",
+        plot_bgcolor="#171d29",
+        font=dict(color="#FFFFFF", size=13),
+        title_font=dict(color="#C4B5FD", size=20),
+        xaxis=dict(showgrid=True, gridcolor="#34445c"),
+        yaxis=dict(showgrid=True, gridcolor="#34445c")
+    )
+    return fig
+
 # =====================================================
 # 3. TITLE
 # =====================================================
