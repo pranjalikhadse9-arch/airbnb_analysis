@@ -146,7 +146,7 @@ THEME = "plotly_dark"
 
 def apply_dark_theme(fig):
     fig.update_layout(
-        template=THEME,
+        template="plotly_dark",
         paper_bgcolor="#0e1117",
         plot_bgcolor="#171d29",
         font=dict(color="#FFFFFF", size=13),
