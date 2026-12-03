@@ -1232,15 +1232,16 @@ with tab7:
                     title=f"{y_parameter} by {x_parameter}"
                 )
 
-           fig = apply_dark_theme(fig)
+           # 🌙 APPLY DARK THEME
 
-           fig.update_layout(height=550)
+               fig = apply_dark_theme(fig)
 
-           st.plotly_chart(
-              fig,
-              use_container_width=True,
-              theme=None
-            )
+               fig.update_layout(height=550)
+
+               st.plotly_chart(
+                  fig,
+               use_container_width=True
+               )
 
             st.plotly_chart(
                 fig,
