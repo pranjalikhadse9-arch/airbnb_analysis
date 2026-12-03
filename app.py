@@ -1234,14 +1234,14 @@ with tab7:
 
            # 🌙 APPLY DARK THEME
 
-               fig = apply_dark_theme(fig)
+            fig = apply_dark_theme(fig)
 
-               fig.update_layout(height=550)
+            fig.update_layout(height=550)
 
-               st.plotly_chart(
-                  fig,
-               use_container_width=True
-               )
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
 
             st.plotly_chart(
                 fig,
