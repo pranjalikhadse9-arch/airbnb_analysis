@@ -1069,233 +1069,417 @@ with tab6:
             use_container_width=True
         )
 
+
 # =====================================================
-# TAB 7 - OUTLIERS & CUSTOM ANALYSIS
+# TAB 7 - ADVANCED DYNAMIC CHART BUILDER
 # =====================================================
+
 with tab7:
 
-    st.subheader("🔍 Outlier Detection")
+    st.subheader("🎨 Advanced Dynamic Chart Builder")
 
-    if "price" in filtered_df.columns:
+    st.markdown(
+        "### ✨ Create Your Own Interactive Visualizations"
+    )
 
-        c1, c2 = st.columns(2)
+    st.info(
+        "Select any dataset parameter, choose a chart type "
+        "and create your own visualization!"
+    )
 
-        with c1:
+    if not filtered_df.empty and len(filtered_df.columns) > 0:
 
-            fig = px.box(
-                filtered_df,
-                y="price",
-                points="outliers",
-                title="Price Outlier Detection"
-            )
+        # -------------------------------
+        # CHART SETTINGS
+        # -------------------------------
 
-            fig.update_layout(template=THEME)
+        st.markdown("### 🎯 Chart Configuration")
 
-            st.plotly_chart(
-                fig,
-                use_container_width=True
-            )
+        col1, col2, col3 = st.columns(3)
 
-        with c2:
-
-            high_price = (
-                filtered_df.nlargest(10, "price")
-            )
-
-            fig = px.bar(
-                high_price,
-                x="price",
-                y="name" if "name" in high_price.columns else None,
-                orientation="h",
-                color="price",
-                title="Top 10 Highest Priced Listings"
-            )
-
-            fig.update_layout(template=THEME)
-
-            st.plotly_chart(
-                fig,
-                use_container_width=True
-            )
-
-    st.markdown("---")
-
-    st.subheader("🎨 Create Your Own Interactive Chart")
-
-    if numeric_columns:
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
+        with col1:
 
             chart_type = st.selectbox(
-                "Select Chart Type",
+                "📊 Select Chart Type",
                 [
                     "Bar Chart",
                     "Line Chart",
+                    "Area Chart",
                     "Scatter Plot",
+                    "Pie Chart",
                     "Histogram",
-                    "Box Plot"
-                ]
+                    "Box Plot",
+                    "Violin Plot",
+                    "Treemap",
+                    "Funnel Chart"
+                ],
+                key="advanced_chart_type"
             )
 
-        with c2:
+        with col2:
 
             x_parameter = st.selectbox(
-                "Select X-axis Parameter",
+                "📌 Select X-axis / Category",
                 filtered_df.columns.tolist(),
-                key="custom_x"
+                key="advanced_x"
             )
 
-        with c3:
+        with col3:
 
             y_parameter = st.selectbox(
-                "Select Y-axis Parameter",
+                "📈 Select Y-axis Parameter",
                 numeric_columns,
-                key="custom_y"
+                key="advanced_y"
             )
 
-        color_options = ["None"] + filtered_df.columns.tolist()
+        col4, col5, col6 = st.columns(3)
 
-        color_parameter = st.selectbox(
-            "Select Color Parameter",
-            color_options,
-            key="custom_color"
-        )
+        with col4:
+
+            aggregation = st.selectbox(
+                "🧮 Select Calculation",
+                [
+                    "Average",
+                    "Sum",
+                    "Count",
+                    "Minimum",
+                    "Maximum",
+                    "Median"
+                ],
+                key="advanced_aggregation"
+            )
+
+        with col5:
+
+            color_options = ["None"] + filtered_df.columns.tolist()
+
+            color_parameter = st.selectbox(
+                "🎨 Select Color Parameter",
+                color_options,
+                key="advanced_color"
+            )
+
+        with col6:
+
+            top_n = st.selectbox(
+                "🔢 Show Top Categories",
+                [5, 10, 15, 20, 30, 50, "All"],
+                key="advanced_top"
+            )
 
         color_col = (
             None if color_parameter == "None"
             else color_parameter
         )
 
-        top_n = st.selectbox(
-            "Select Top Categories",
-            [5, 10, 15, 20, 30],
-            key="custom_top"
-        )
+        st.markdown("---")
 
-        chart_df = filtered_df.copy()
+        # -------------------------------
+        # PREPARE DATA
+        # -------------------------------
 
         try:
 
-            if chart_type == "Bar Chart":
+            chart_df = filtered_df.copy()
 
-                chart_df = (
-                    chart_df.groupby(x_parameter)[y_parameter]
-                    .mean()
-                    .nlargest(top_n)
-                    .reset_index()
-                )
+            chart_df = chart_df.dropna(
+                subset=[x_parameter]
+            )
 
-                fig = px.bar(
-                    chart_df,
-                    x=x_parameter,
-                    y=y_parameter,
-                    color=y_parameter,
-                    text_auto=".2f",
-                    title=f"{y_parameter} by {x_parameter}"
-                )
+            if aggregation == "Count":
 
-            elif chart_type == "Line Chart":
+                group_cols = [x_parameter]
 
-                chart_df = (
-                    chart_df.groupby(x_parameter)[y_parameter]
-                    .mean()
-                    .reset_index()
-                    .sort_values(x_parameter)
-                )
+                if color_col and color_col != x_parameter:
+                    group_cols.append(color_col)
 
-                fig = px.line(
-                    chart_df,
-                    x=x_parameter,
-                    y=y_parameter,
-                    markers=True,
-                    title=f"{y_parameter} Trend"
-                )
-
-            elif chart_type == "Scatter Plot":
-
-                chart_df = chart_df.dropna(
-                    subset=[x_parameter, y_parameter]
-                )
-
-                if len(chart_df) > 10000:
-                    chart_df = chart_df.sample(
-                        10000, random_state=42
+                plot_data = (
+                    chart_df.groupby(
+                        group_cols,
+                        dropna=False
                     )
-
-                fig = px.scatter(
-                    chart_df,
-                    x=x_parameter,
-                    y=y_parameter,
-                    color=color_col,
-                    opacity=0.6,
-                    title=f"{x_parameter} vs {y_parameter}"
-                )
-
-            elif chart_type == "Histogram":
-
-                fig = px.histogram(
-                    chart_df,
-                    x=x_parameter,
-                    color=color_col,
-                    nbins=40,
-                    title=f"Distribution of {x_parameter}"
+                    .size()
+                    .reset_index(name="Chart_Value")
                 )
 
             else:
 
-                fig = px.box(
-                    chart_df,
-                    x=x_parameter,
-                    y=y_parameter,
-                    color=color_col,
-                    title=f"{y_parameter} by {x_parameter}"
+                chart_df = chart_df.dropna(
+                    subset=[y_parameter]
                 )
 
-           # 🌙 APPLY DARK THEME
+                agg_functions = {
+                    "Average": "mean",
+                    "Sum": "sum",
+                    "Minimum": "min",
+                    "Maximum": "max",
+                    "Median": "median"
+                }
 
-            fig = apply_dark_theme(fig)
+                group_cols = [x_parameter]
 
-            fig.update_layout(height=550)
+                if color_col and color_col != x_parameter:
+                    group_cols.append(color_col)
 
-            st.plotly_chart(
-                fig,
-                use_container_width=True
-            )
+                plot_data = (
+                    chart_df.groupby(
+                        group_cols,
+                        dropna=False
+                    )[y_parameter]
+                    .agg(agg_functions[aggregation])
+                    .reset_index()
+                )
+
+                plot_data = plot_data.rename(
+                    columns={y_parameter: "Chart_Value"}
+                )
+
+            # Top category filter
+            if top_n != "All":
+
+                top_categories = (
+                    plot_data.groupby(x_parameter)["Chart_Value"]
+                    .sum()
+                    .nlargest(top_n)
+                    .index
+                )
+
+                plot_data = plot_data[
+                    plot_data[x_parameter].isin(top_categories)
+                ]
+
+            if plot_data.empty:
+
+                st.warning("No data available for selected parameters.")
+
+            else:
+
+                # -------------------------------
+                # CREATE SELECTED CHART
+                # -------------------------------
+
+                st.markdown("### 📊 Your Interactive Chart")
+
+                fig = None
+
+                if chart_type == "Bar Chart":
+
+                    fig = px.bar(
+                        plot_data,
+                        x=x_parameter,
+                        y="Chart_Value",
+                        color=color_col if color_col != x_parameter else None,
+                        barmode="group",
+                        text_auto=".2f",
+                        title=f"{aggregation} {y_parameter} by {x_parameter}",
+                        color_discrete_sequence=COLORS
+                    )
+
+                elif chart_type == "Line Chart":
+
+                    fig = px.line(
+                        plot_data,
+                        x=x_parameter,
+                        y="Chart_Value",
+                        color=color_col if color_col != x_parameter else None,
+                        markers=True,
+                        title=f"{aggregation} Trend of {y_parameter}",
+                        color_discrete_sequence=COLORS
+                    )
+
+                elif chart_type == "Area Chart":
+
+                    fig = px.area(
+                        plot_data,
+                        x=x_parameter,
+                        y="Chart_Value",
+                        color=color_col if color_col != x_parameter else None,
+                        title=f"{y_parameter} Area Analysis",
+                        color_discrete_sequence=COLORS
+                    )
+
+                elif chart_type == "Scatter Plot":
+
+                    scatter_data = chart_df.dropna(
+                        subset=[x_parameter, y_parameter]
+                    )
+
+                    if len(scatter_data) > 10000:
+                        scatter_data = scatter_data.sample(
+                            10000,
+                            random_state=42
+                        )
+
+                    fig = px.scatter(
+                        scatter_data,
+                        x=x_parameter,
+                        y=y_parameter,
+                        color=color_col,
+                        opacity=0.7,
+                        title=f"{x_parameter} vs {y_parameter}",
+                        color_discrete_sequence=COLORS
+                    )
+
+                elif chart_type == "Pie Chart":
+
+                    fig = px.pie(
+                        plot_data,
+                        names=x_parameter,
+                        values="Chart_Value",
+                        color=color_col if color_col != x_parameter else None,
+                        hole=0.45,
+                        title=f"{aggregation} {y_parameter} Distribution",
+                        color_discrete_sequence=COLORS
+                    )
+
+                    fig.update_traces(
+                        textinfo="label+percent"
+                    )
+
+                elif chart_type == "Histogram":
+
+                    hist_data = chart_df.dropna(
+                        subset=[x_parameter]
+                    )
+
+                    if not pd.api.types.is_numeric_dtype(
+                        hist_data[x_parameter]
+                    ):
+                        st.warning(
+                            "Histogram requires a numeric X-axis parameter."
+                        )
+
+                    else:
+
+                        fig = px.histogram(
+                            hist_data,
+                            x=x_parameter,
+                            color=color_col,
+                            nbins=40,
+                            title=f"Distribution of {x_parameter}",
+                            color_discrete_sequence=COLORS
+                        )
+
+                elif chart_type == "Box Plot":
+
+                    fig = px.box(
+                        chart_df,
+                        x=x_parameter,
+                        y=y_parameter,
+                        color=color_col,
+                        title=f"{y_parameter} Box Plot",
+                        color_discrete_sequence=COLORS
+                    )
+
+                elif chart_type == "Violin Plot":
+
+                    fig = px.violin(
+                        chart_df,
+                        x=x_parameter,
+                        y=y_parameter,
+                        color=color_col,
+                        box=True,
+                        points="outliers",
+                        title=f"{y_parameter} Violin Analysis",
+                        color_discrete_sequence=COLORS
+                    )
+
+                elif chart_type == "Treemap":
+
+                    fig = px.treemap(
+                        plot_data,
+                        path=[x_parameter],
+                        values="Chart_Value",
+                        color="Chart_Value",
+                        title=f"{y_parameter} Treemap",
+                        color_continuous_scale="Viridis"
+                    )
+
+                elif chart_type == "Funnel Chart":
+
+                    fig = px.funnel(
+                        plot_data.sort_values(
+                            "Chart_Value",
+                            ascending=False
+                        ),
+                        x="Chart_Value",
+                        y=x_parameter,
+                        color=color_col if color_col != x_parameter else None,
+                        title=f"{y_parameter} Funnel Analysis",
+                        color_discrete_sequence=COLORS
+                    )
+
+                # -------------------------------
+                # APPLY DARK THEME
+                # -------------------------------
+
+                if fig is not None:
+
+                    fig = apply_dark_theme(fig)
+
+                    fig.update_layout(
+                        height=600,
+                        title_x=0.5,
+                        hovermode="closest"
+                    )
+
+                    st.plotly_chart(
+                        fig,
+                        use_container_width=True,
+                        theme=None
+                    )
+
+                    # -------------------------------
+                    # CHART INFORMATION
+                    # -------------------------------
+
+                    st.markdown("### 📌 Chart Information")
+
+                    m1, m2, m3 = st.columns(3)
+
+                    m1.metric(
+                        "📊 Chart Type",
+                        chart_type
+                    )
+
+                    m2.metric(
+                        "📁 Categories",
+                        f"{plot_data[x_parameter].nunique():,}"
+                    )
+
+                    m3.metric(
+                        "📌 Records",
+                        f"{len(chart_df):,}"
+                    )
+
+                    # -------------------------------
+                    # DOWNLOAD DATA
+                    # -------------------------------
+
+                    st.markdown("### 📥 Download Your Analysis")
+
+                    csv_data = plot_data.to_csv(
+                        index=False
+                    ).encode("utf-8")
+
+                    st.download_button(
+                        "⬇️ Download Chart Data (CSV)",
+                        data=csv_data,
+                        file_name="airbnb_custom_analysis.csv",
+                        mime="text/csv"
+                    )
 
         except Exception as e:
 
-            st.warning(
-                "Please select suitable parameters for this chart."
+            st.error(
+                "Unable to create this chart. "
+                "Please try different parameters."
             )
 
             st.caption(str(e))
 
-# =====================================================
-# 10. DATA PREVIEW
-# =====================================================
-st.markdown("---")
+    else:
 
-with st.expander("📋 View Filtered Airbnb Dataset"):
-
-    st.dataframe(
-        filtered_df,
-        use_container_width=True,
-        height=400
-    )
-
-    st.download_button(
-        "⬇️ Download Filtered Dataset",
-        data=filtered_df.to_csv(index=False).encode("utf-8"),
-        file_name="airbnb_filtered_data.csv",
-        mime="text/csv"
-    )
-
-st.markdown("---")
-
-st.markdown(
-    "<center>🏡 Airbnb Analytics Dashboard | "
-    "Built with Python, Streamlit & Plotly ✨</center>",
-    unsafe_allow_html=True
-)
+        st.warning(
+            "Please upload a valid dataset with available columns."
+        )
