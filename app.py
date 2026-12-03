@@ -175,6 +175,27 @@ def apply_dark_theme(fig):
 
     return fig
 # =====================================================
+# 🌙 FORCE DARK THEME ON ALL PLOTLY CHARTS
+# =====================================================
+
+original_plotly_chart = st.plotly_chart
+
+def dark_plotly_chart(fig, *args, **kwargs):
+
+    fig = apply_dark_theme(fig)
+
+    kwargs["theme"] = None
+
+    return original_plotly_chart(
+        fig,
+        *args,
+        **kwargs
+    )
+
+st.plotly_chart = dark_plotly_chart
+
+
+# =====================================================
 # 3. TITLE
 # =====================================================
 st.title("🏡 Airbnb Analytics Dashboard")
@@ -1237,11 +1258,6 @@ with tab7:
             fig = apply_dark_theme(fig)
 
             fig.update_layout(height=550)
-
-            st.plotly_chart(
-                fig,
-                use_container_width=True
-            )
 
             st.plotly_chart(
                 fig,
