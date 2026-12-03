@@ -145,8 +145,7 @@ THEME = "plotly_dark"
 # 🌙 CUSTOM DARK CHART BACKGROUND
 
 def apply_dark_theme(fig):
-    fig.update_layout(
-        template=THEME,
+    apply_dark_theme(fig),
         paper_bgcolor="#0e1117",
         plot_bgcolor="#171d29",
         font=dict(color="#FFFFFF", size=13),
