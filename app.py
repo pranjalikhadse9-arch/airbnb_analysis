@@ -144,18 +144,36 @@ THEME = "plotly_dark"
 
 # 🌙 CUSTOM DARK CHART BACKGROUND
 
+# 🌙 PREMIUM DARK CHART THEME
+
 def apply_dark_theme(fig):
     fig.update_layout(
         template="plotly_dark",
-        paper_bgcolor="#0e1117",
-        plot_bgcolor="#171d29",
-        font=dict(color="#FFFFFF", size=13),
-        title_font=dict(color="#C4B5FD", size=20),
-        xaxis=dict(showgrid=True, gridcolor="#34445c"),
-        yaxis=dict(showgrid=True, gridcolor="#34445c")
+        paper_bgcolor="#0B1120",
+        plot_bgcolor="#111827",
+        font=dict(
+            color="#F8FAFC",
+            size=13,
+            family="Arial"
+        ),
+        title_font=dict(
+            color="#C4B5FD",
+            size=20
+        ),
+        xaxis=dict(
+            showgrid=True,
+            gridcolor="#374151",
+            zerolinecolor="#6366F1"
+        ),
+        yaxis=dict(
+            showgrid=True,
+            gridcolor="#374151",
+            zerolinecolor="#6366F1"
+        ),
+        margin=dict(l=40, r=30, t=60, b=40)
     )
-    return fig
 
+    return fig
 # =====================================================
 # 3. TITLE
 # =====================================================
