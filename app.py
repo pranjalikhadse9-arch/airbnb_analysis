@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -182,177 +181,83 @@ def load_data(file_bytes):
 
 df = load_data(uploaded_file)
 
-# =====================================================
-# 6. MAIN PAGE DROPDOWN FILTERS
-# =====================================================
-st.markdown("## 🎛️ Dashboard Filters")
+# =========================================================
+# 🎛️ LEFT SIDEBAR FILTERS
+# =========================================================
 
-st.caption("Select your parameters below to update the dashboard.")
-
-filter_col1, filter_col2, filter_col3, filter_col4 = st.columns(4)
+st.sidebar.markdown("## 🎛️ Dashboard Filters")
+st.sidebar.caption("Customize your Airbnb analysis")
 
 filtered_df = df.copy()
 
-# Neighbourhood dropdown
-with filter_col1:
+# Neighbourhood
+if "neighbourhood_group" in df.columns:
+    options = ["All"] + sorted(df["neighbourhood_group"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("📍 Neighbourhood", options)
 
-    if "neighbourhood_group" in df.columns:
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["neighbourhood_group"] == selected]
 
-        neighbourhood_options = sorted(
-            df["neighbourhood_group"].dropna().unique()
+# Room Type
+if "room_type" in df.columns:
+    options = ["All"] + sorted(df["room_type"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("🏠 Room Type", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["room_type"] == selected]
+
+# Host Verification
+if "host_identity_verified" in df.columns:
+    options = ["All"] + sorted(df["host_identity_verified"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("👤 Host Verification", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["host_identity_verified"] == selected]
+
+# Cancellation Policy
+if "cancellation_policy" in df.columns:
+    options = ["All"] + sorted(df["cancellation_policy"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("📋 Cancellation Policy", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["cancellation_policy"] == selected]
+
+# Instant Bookable
+if "instant_bookable" in df.columns:
+    options = ["All"] + sorted(df["instant_bookable"].dropna().unique().tolist())
+    selected = st.sidebar.selectbox("⚡ Instant Bookable", options)
+
+    if selected != "All":
+        filtered_df = filtered_df[filtered_df["instant_bookable"] == selected]
+
+# Price Range
+if "price" in df.columns and df["price"].notna().any():
+    min_price = int(df["price"].min())
+    max_price = int(df["price"].max())
+
+    if min_price < max_price:
+        price_range = st.sidebar.slider(
+            "💰 Price Range",
+            min_price,
+            max_price,
+            (min_price, max_price)
         )
+        filtered_df = filtered_df[
+            filtered_df["price"].between(*price_range)
+        ]
 
-        selected_neighbourhood = st.selectbox(
-            "📍 Neighbourhood",
-            ["All"] + list(neighbourhood_options)
-        )
+# Availability
+if "availability_365" in df.columns:
+    selected = st.sidebar.selectbox(
+        "📅 Availability",
+        ["All", "Available", "Not Available"]
+    )
 
-        if selected_neighbourhood != "All":
+    if selected == "Available":
+        filtered_df = filtered_df[filtered_df["availability_365"] > 0]
 
-            filtered_df = filtered_df[
-                filtered_df["neighbourhood_group"]
-                == selected_neighbourhood
-            ]
-
-# Room type dropdown
-with filter_col2:
-
-    if "room_type" in df.columns:
-
-        room_options = sorted(
-            df["room_type"].dropna().unique()
-        )
-
-        selected_room = st.selectbox(
-            "🏠 Room Type",
-            ["All"] + list(room_options)
-        )
-
-        if selected_room != "All":
-
-            filtered_df = filtered_df[
-                filtered_df["room_type"] == selected_room
-            ]
-
-# Host verification dropdown
-with filter_col3:
-
-    if "host_identity_verified" in df.columns:
-
-        verify_options = sorted(
-            df["host_identity_verified"].dropna().unique()
-        )
-
-        selected_verify = st.selectbox(
-            "👤 Host Verification",
-            ["All"] + list(verify_options)
-        )
-
-        if selected_verify != "All":
-
-            filtered_df = filtered_df[
-                filtered_df["host_identity_verified"]
-                == selected_verify
-            ]
-
-# Cancellation policy dropdown
-with filter_col4:
-
-    if "cancellation_policy" in df.columns:
-
-        policy_options = sorted(
-            df["cancellation_policy"].dropna().unique()
-        )
-
-        selected_policy = st.selectbox(
-            "📋 Cancellation Policy",
-            ["All"] + list(policy_options)
-        )
-
-        if selected_policy != "All":
-
-            filtered_df = filtered_df[
-                filtered_df["cancellation_policy"]
-                == selected_policy
-            ]
-
-# Additional filters
-extra1, extra2, extra3 = st.columns(3)
-
-with extra1:
-
-    if "instant_bookable" in df.columns:
-
-        booking_options = sorted(
-            df["instant_bookable"].dropna().unique()
-        )
-
-        selected_booking = st.selectbox(
-            "⚡ Instant Bookable",
-            ["All"] + list(booking_options)
-        )
-
-        if selected_booking != "All":
-
-            filtered_df = filtered_df[
-                filtered_df["instant_bookable"]
-                == selected_booking
-            ]
-
-with extra2:
-
-    if "price" in df.columns and df["price"].notna().any():
-
-        price_min = max(0, int(df["price"].min()))
-        price_max = int(df["price"].max())
-
-        if price_min < price_max:
-
-            price_range = st.select_slider(
-                "💰 Price Range",
-                options=np.linspace(
-                    price_min, price_max, 20
-                ).astype(int).tolist(),
-                value=(price_min, price_max)
-            )
-
-            filtered_df = filtered_df[
-                filtered_df["price"].between(
-                    price_range[0], price_range[1]
-                )
-            ]
-
-with extra3:
-
-    if "availability_365" in df.columns:
-
-        avail_range = st.selectbox(
-            "📅 Availability",
-            [
-                "All",
-                "0–90 Days",
-                "91–180 Days",
-                "181–270 Days",
-                "271–365 Days"
-            ]
-        )
-
-        if avail_range != "All":
-
-            ranges = {
-                "0–90 Days": (0, 90),
-                "91–180 Days": (91, 180),
-                "181–270 Days": (181, 270),
-                "271–365 Days": (271, 365)
-            }
-
-            low, high = ranges[avail_range]
-
-            filtered_df = filtered_df[
-                filtered_df["availability_365"].between(low, high)
-            ]
-
-st.markdown("---")
+    elif selected == "Not Available":
+        filtered_df = filtered_df[filtered_df["availability_365"] == 0]
 
 # =====================================================
 # 7. KPI CARDS
